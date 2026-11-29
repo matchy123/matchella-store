@@ -4,23 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { FaRegHeart, FaHeart } from "react-icons/fa";
-import { saveProductToFavorite } from "@/services/favoriteProduct";
 import toast from "react-hot-toast";
 import { formatKES } from "@/lib/format";
 import { colorHex } from "@/lib/colors";
+import useWishlistStore from "@/store/favoriteProductStore";
 
 function ProductCard({ product }: { product: Product }) {
     const [isHovered, setIsHovered] = useState(false);
-    const [saved, setSaved] = useState(false);
+    const saved = useWishlistStore((s) => s.savedIds.includes(product._id));
+    const toggle = useWishlistStore((s) => s.toggle);
 
     async function handleSave() {
-        setSaved(true);
         try {
-            const res = await saveProductToFavorite(product._id);
+            const res = await toggle(product._id);
             toast.success(res.message);
-        } catch (error) {
-            setSaved(false);
-            console.log(error);
+        } catch {
+            toast.error("Could not update your wishlist");
         }
     }
 
@@ -36,14 +35,16 @@ function ProductCard({ product }: { product: Product }) {
             <div className="relative overflow-hidden rounded-2xl bg-oat-100">
                 <button
                     onClick={handleSave}
-                    aria-label="Save to wishlist"
+                    aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
                     aria-pressed={saved}
-                    className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-cream/95 opacity-0 shadow-sm transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100"
+                    className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-cream/95 shadow-sm transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100 ${
+                        saved ? "opacity-100" : "opacity-100 lg:opacity-0"
+                    }`}
                 >
                     {saved ? (
-                        <FaHeart className="text-ink-900" size={14} />
+                        <FaHeart className="text-espresso-900" size={14} />
                     ) : (
-                        <FaRegHeart className="text-ink-700 hover:text-ink-900" size={14} />
+                        <FaRegHeart className="text-espresso-700 hover:text-espresso-900" size={14} />
                     )}
                 </button>
                 <Link href={`/products/${product.slug}`}>

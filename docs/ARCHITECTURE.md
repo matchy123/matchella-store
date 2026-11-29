@@ -101,8 +101,9 @@ handlers with real ones behind the *same* endpoints, so the frontend doesn't nee
    - ✅ Info pages: Delivery & Fees, Exchanges & Returns, Size Guide, Our Story, Contact, Terms.
    - ✅ Shop listing, product page, cart and checkout restyled; mock cart API (`lib/mock/cart.ts`);
      demo M-Pesa prompt at checkout.
-   - To do: wishlist (mock API), sign-in/register and account/orders pages, 404 page, FAQ,
-     mobile polish, SEO metadata.
+   - ✅ Wishlist, sign-in/register, My account, orders list and order details, on demo
+     in-memory sessions (`lib/mock/session.ts`). Demo checkout now creates an order.
+   - To do: 404 page, FAQ, mobile polish, SEO metadata.
 
 ### Phase B: Backend
 4. **Database + products**: Prisma schema, Neon, seed data; swap the mock product routes.

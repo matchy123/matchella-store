@@ -9,6 +9,8 @@ import { usePathname } from 'next/navigation';
 import { getCart } from '@/services/cart';
 import useCartStore from '@/store/cartStore';
 import useFirstNameStore from '@/store/usernameStore';
+import useWishlistStore from '@/store/favoriteProductStore';
+import { getMe } from '@/services/order';
 import DropDown from '../ui/DropDown';
 import ProductDropdown from '../ui/ProductDropdown';
 import Logo from './Logo';
@@ -57,9 +59,23 @@ export default function Navbar() {
         };
     }, []);
 
+    // Load the wishlist once so every heart shows the right state
+    useEffect(() => {
+        useWishlistStore.getState().load();
+    }, []);
+
     useEffect(() => {
         const storedFirstname = localStorage.getItem('firstname');
-        if (storedFirstname) setFirstname(storedFirstname);
+        if (storedFirstname) {
+            setFirstname(storedFirstname);
+            // Check the session is still valid; otherwise show the signed-out state
+            getMe().catch((err) => {
+                if (err?.response?.status === 401) {
+                    localStorage.removeItem('firstname');
+                    setFirstname('');
+                }
+            });
+        }
 
         async function fetchCart() {
             try {
@@ -144,6 +160,7 @@ export default function Navbar() {
                             {firstname ? (
                                 <>
                                     <p className="eyebrow">Hi, {firstname}</p>
+                                    <Link href="/customer" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">My account</Link>
                                     <Link href="/customer/orders" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Your orders</Link>
                                     <Link href="/customer/wishlist" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Wishlist</Link>
                                 </>

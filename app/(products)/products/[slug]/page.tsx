@@ -8,7 +8,7 @@ import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { X, Truck, RefreshCw, Ruler, ChevronDown, Minus, Plus } from "lucide-react";
 import { getProductBySlug } from "@/services/product";
 import { addToCart } from "@/services/cart";
-import { saveProductToFavorite } from "@/services/favoriteProduct";
+import useWishlistStore from "@/store/favoriteProductStore";
 import useCartStore from "@/store/cartStore";
 import { validateCartInputs } from "@/lib/validate";
 import Loader from "@/components/ui/loaders/Loader";
@@ -47,9 +47,10 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
     const [initialLoading, setInitialLoading] = useState(true);
     const [loading, setLoading] = useState(false);
     const [wishlistLoading, setWishlistLoading] = useState(false);
-    const [saved, setSaved] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const { setGlobalCart } = useCartStore();
+    const saved = useWishlistStore((s) => (product ? s.savedIds.includes(product._id) : false));
+    const toggleWishlist = useWishlistStore((s) => s.toggle);
 
     const [selectedQuantity, setSelectedQuantity] = useState(1);
     const [selectedSize, setSelectedSize] = useState("");
@@ -105,8 +106,7 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
         if (!product) return;
         try {
             setWishlistLoading(true);
-            const res = await saveProductToFavorite(product._id);
-            setSaved(true);
+            const res = await toggleWishlist(product._id);
             toast.success(res.message);
         } catch (err: any) {
             toast.error(err?.response?.data?.message || "Could not save this item");

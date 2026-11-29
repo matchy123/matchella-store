@@ -1,5 +1,4 @@
 'use client'
-import { Button } from "@/components/ui/button"
 import { Form, FormField, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -17,8 +16,8 @@ import toast from "react-hot-toast"
 import useFirstNameStore from "@/store/usernameStore"
 
 const inputBase =
-    "h-11 w-full rounded-none border border-ink-200 bg-white px-3.5 text-sm text-ink-900 shadow-none transition-colors placeholder:text-ink-400 focus-visible:border-ink-900 focus-visible:ring-0"
-const labelClass = "mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500"
+    "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0"
+const labelClass = "mb-2 block text-xs font-bold text-espresso-900"
 
 export default function LoginForm() {
     const router = useRouter()
@@ -61,10 +60,9 @@ export default function LoginForm() {
 
     return (
         <div>
-            <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900">
-                Sign in
-            </h1>
-            <p className="mt-2 text-sm text-ink-500">Welcome back to Matchella.</p>
+            <p className="eyebrow">Welcome back</p>
+            <h1 className="mt-2 font-display text-4xl text-espresso-900">Sign in</h1>
+            <p className="mt-2 text-sm text-espresso-600">Track your orders and check out faster.</p>
 
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-5">
@@ -114,17 +112,13 @@ export default function LoginForm() {
                         )}
                     />
 
-                    <Button
-                        type="submit"
-                        disabled={loading}
-                        className="h-12 w-full rounded-none bg-ink-900 text-[11px] font-semibold uppercase tracking-[0.16em] text-white hover:bg-ink-700"
-                    >
+                    <button type="submit" disabled={loading} className="btn btn-dark h-12 w-full">
                         {loading ? <Loader /> : 'Sign in'}
-                    </Button>
+                    </button>
 
-                    <p className="text-center text-sm text-ink-500">
+                    <p className="text-center text-sm text-espresso-600">
                         New to Matchella?{' '}
-                        <Link className="text-ink-900 underline underline-offset-4 hover:text-ink-500" href="/register">
+                        <Link className="font-bold text-espresso-900 underline underline-offset-4" href="/register">
                             Create an account
                         </Link>
                     </p>

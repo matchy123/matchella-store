@@ -16,9 +16,11 @@ import { KENYAN_COUNTIES } from "@/constants/states";
 import { MpesaMark } from "@/components/ui/PaymentMarks";
 import { formatKES } from "@/lib/format";
 import { deliveryFeeFor, deliveryTimeFor } from "@/lib/delivery";
-import { clearCart } from "@/services/cart";
+import { placeOrder } from "@/services/order";
 import useCartStore from "@/store/cartStore";
+import useFirstNameStore from "@/store/usernameStore";
 import { siteConfig } from "@/lib/site";
+import toast from "react-hot-toast";
 import {
   Select,
   SelectContent,
@@ -51,6 +53,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   const [payState, setPayState] = useState<PayState>("idle");
   const [orderRef, setOrderRef] = useState("");
   const { setGlobalCart } = useCartStore();
+  const { firstname } = useFirstNameStore();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(shippingFormSchema),
@@ -73,19 +76,29 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
 
   // DEMO ONLY: simulates the M-Pesa STK Push flow so the design can be reviewed.
   // TODO (backend phase): call /api/payments/mpesa/stk-push and wait for Safaricom's callback instead.
-  const onSubmit = async () => {
+  const onSubmit = async (values: FormValues) => {
     setPayState("sending");
     await new Promise((r) => setTimeout(r, 1200));
     setPayState("waiting");
     await new Promise((r) => setTimeout(r, 4000));
     try {
-      const res = await clearCart();
-      setGlobalCart(res.cart);
-    } catch {
-      /* the demo carries on even if the bag couldn't be cleared */
+      const res = await placeOrder({
+        firstName: values.firstname,
+        lastName: values.lastname,
+        phoneNumber: values.phonenumber,
+        address: values.address,
+        city: values.city,
+        state: values.state,
+        postalCode: values.postalCode,
+        country: "Kenya",
+      });
+      setOrderRef(res.order._id);
+      setGlobalCart({ items: [], subtotal: 0, deliveryFee: 0, totalPrice: 0 });
+      setPayState("success");
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || "We couldn't place your order. Please try again.");
+      setPayState("idle");
     }
-    setOrderRef(`MC-${Math.floor(100000 + Math.random() * 900000)}`);
-    setPayState("success");
   };
 
   return (
@@ -275,7 +288,12 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                   Your order <strong className="text-espresso-900">{orderRef}</strong> is confirmed. We&apos;ll send delivery updates to {phone}.
                 </p>
                 <div className="mt-6 flex flex-col gap-2">
-                  <Link href="/products" className="btn btn-dark">Continue shopping</Link>
+                  {firstname ? (
+                    <Link href={`/customer/orders/${orderRef}/details`} className="btn btn-dark">View my order</Link>
+                  ) : (
+                    <Link href="/register" className="btn btn-dark">Create an account</Link>
+                  )}
+                  <Link href="/products" className="btn btn-outline">Continue shopping</Link>
                   <a
                     href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(`Hi Matchella! About my order ${orderRef}`)}`}
                     target="_blank"

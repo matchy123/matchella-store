@@ -1,22 +1,14 @@
 // TEMPORARY in-memory bag used until the real backend exists (build phase B).
-// Each visitor gets a cookie id; bags live in server memory and reset when the server restarts.
-import { cookies } from 'next/headers';
+// Each visitor gets a cookie id (see ./session); bags live in server memory and reset when the server restarts.
 import { NextResponse } from 'next/server';
 import { products } from './products';
 import { deliveryFeeFor } from '@/lib/delivery';
+import { visitorId } from './session';
 
 type Line = { productId: string; size: string; color: string; quantity: number };
 
 const store: Map<string, Line[]> = ((globalThis as any).__matchellaCarts ??= new Map());
-const COOKIE = 'mc_bag';
-
-function bagId(): string {
-    const existing = cookies().get(COOKIE)?.value;
-    if (existing) return existing;
-    const id = crypto.randomUUID();
-    cookies().set(COOKIE, id, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 60 * 60 * 24 * 30 });
-    return id;
-}
+const bagId = visitorId;
 
 export function getLines(): Line[] {
     const id = bagId();

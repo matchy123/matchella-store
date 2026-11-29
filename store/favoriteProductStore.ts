@@ -1,30 +1,32 @@
 import { create } from 'zustand';
+import { getUsersSavedProducts, saveProductToFavorite } from '@/services/favoriteProduct';
 
-interface Product {
-    _id: string;
-    name: string;
-    price: number;
-    quantity: number;
-    colors: string[];
-    sizes: string[];
-    description: string;
-    slug: string;
-    images: string[];
-    category: string;
-    gender: {
-        gender: string;
-    };
+// Wishlist: which product ids are saved, shared by every heart button on the site
+interface WishlistState {
+    savedIds: string[];
+    loaded: boolean;
+    load: () => Promise<void>;
+    toggle: (productId: string) => Promise<{ saved: boolean; message: string }>;
 }
 
-interface FavoriteProductStore {
-    savedProducts: Product[]; // Array of favorite products
-    setSavedProducts: (products: Product[]) => void; // Action to update saved products
-}
-
-// Create the store
-const useFavoriteProductStore = create<FavoriteProductStore>((set) => ({
-    savedProducts: [], // Initial state
-    setSavedProducts: (products) => set({ savedProducts: products }),
+const useWishlistStore = create<WishlistState>((set, get) => ({
+    savedIds: [],
+    loaded: false,
+    load: async () => {
+        try {
+            const res = await getUsersSavedProducts();
+            const items: { _id: string }[] = res.favoriteProducts?.savedItems ?? [];
+            set({ savedIds: items.map((p) => p._id), loaded: true });
+        } catch {
+            set({ loaded: true });
+        }
+    },
+    toggle: async (productId) => {
+        const res = await saveProductToFavorite(productId);
+        const ids = get().savedIds.filter((id) => id !== productId);
+        set({ savedIds: res.saved ? [...ids, productId] : ids });
+        return res;
+    },
 }));
 
-export default useFavoriteProductStore;
+export default useWishlistStore;
