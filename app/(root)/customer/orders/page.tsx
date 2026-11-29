@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getUserOrders } from '@/services/order';
+import { formatKES } from "@/lib/format";
 
 const STATUS_STYLES: Record<string, string> = {
   Processing: 'bg-amber-50 text-amber-700 ring-amber-200',
@@ -171,7 +172,7 @@ function OrdersPage() {
                     {itemCount} {itemCount === 1 ? 'item' : 'items'}
                     <span className="mx-2 text-ink-300">/</span>
                     <span className="font-medium text-ink-900">
-                      &#8358;{order.totalAmount.toLocaleString()}
+                      {formatKES(order.totalAmount)}
                     </span>
                   </p>
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-900">

@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import toast from "react-hot-toast";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
-import { X, Search } from "lucide-react";
+import { X, Truck, RefreshCw, Ruler, ChevronDown, Minus, Plus } from "lucide-react";
 import { getProductBySlug } from "@/services/product";
 import { addToCart } from "@/services/cart";
 import { saveProductToFavorite } from "@/services/favoriteProduct";
@@ -15,6 +15,32 @@ import Loader from "@/components/ui/loaders/Loader";
 import LoaderDark from "@/components/ui/loaders/LoaderDark";
 import ProductSet1 from "@/components/shared/ProductSet1";
 import SlugPageSkelenton from "@/components/ui/skelentons/SlugPageSkelenton";
+import { formatKES, titleFromSlug } from "@/lib/format";
+import { colorHex } from "@/lib/colors";
+import { siteConfig } from "@/lib/site";
+
+const CATEGORY_LABEL: Record<string, string> = {
+    "pajama-sets": "Long pajama set",
+    "shorts-sets": "Short pajama set",
+};
+
+function Accordion({ title, children, defaultOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
+    const [open, setOpen] = useState(defaultOpen);
+    return (
+        <div className="border-b border-espresso-900/10">
+            <button
+                type="button"
+                onClick={() => setOpen((o) => !o)}
+                aria-expanded={open}
+                className="flex w-full items-center justify-between py-4 text-left text-xs font-bold uppercase tracking-[0.12em] text-espresso-900"
+            >
+                {title}
+                <ChevronDown className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+            </button>
+            {open && <div className="pb-5 text-sm leading-relaxed text-espresso-700">{children}</div>}
+        </div>
+    );
+}
 
 function Slugpage({ params: { slug } }: { params: { slug: string } }) {
     const [product, setProduct] = useState<Product | null>(null);
@@ -38,6 +64,8 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
             try {
                 const res = await getProductBySlug(slug);
                 setProduct(res.product);
+                // pre-select the colour when there's only one
+                if (res.product?.colors?.length === 1) setSelectedColor(res.product.colors[0]);
             } catch (err: any) {
                 setError(err?.response?.data?.message || err?.message || "Failed to load this product");
             } finally {
@@ -91,74 +119,67 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
 
     if (!product) {
         return (
-            <div className="mx-auto max-w-[1400px] px-4 py-32 text-center sm:px-6 lg:px-10">
-                <p className="text-sm text-ink-700">{error ?? "Product not found"}</p>
-                <Link
-                    href="/products"
-                    className="mt-6 inline-block border border-ink-900 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900 transition hover:bg-ink-900 hover:text-white"
-                >
-                    Back to shop
-                </Link>
+            <div className="mx-auto max-w-7xl px-4 py-32 text-center sm:px-6 lg:px-10">
+                <p className="text-sm text-espresso-700">{error ?? "Product not found"}</p>
+                <Link href="/products" className="btn btn-outline mt-6">Back to shop</Link>
             </div>
         );
     }
 
+    const gender = product.gender?.gender ?? "";
     const outOfStock = product.quantity === 0;
     const lowStock = product.quantity > 0 && product.quantity <= 10;
-    const dotColor = outOfStock ? "bg-red-600" : lowStock ? "bg-amber-500" : "bg-emerald-500";
-    const stockLabel = outOfStock
-        ? "Out of stock"
+    const stock = outOfStock
+        ? { label: "Sold out", cls: "bg-red-50 text-red-700" }
         : lowStock
-        ? `Low stock, ${product.quantity} left`
-        : "In stock";
+        ? { label: `Only ${product.quantity} left`, cls: "bg-butter-200 text-espresso-900" }
+        : { label: "In stock", cls: "bg-[#E6EFDD] text-[#3F6630]" };
+
+    const optionBase = "inline-flex h-10 items-center justify-center rounded-full border px-4 text-xs font-medium transition-colors";
 
     return (
         <>
-            <div className="mx-auto max-w-[1400px] px-4 pb-20 pt-8 sm:px-6 lg:px-10">
-                <nav className="text-[11px] uppercase tracking-[0.16em] text-ink-400">
-                    <Link href="/" className="transition-colors hover:text-ink-900">Home</Link>
+            <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 sm:px-6 lg:px-10 lg:pt-8">
+                <nav className="font-mono text-[11px] uppercase tracking-[0.1em] text-espresso-500">
+                    <Link href="/" className="hover:text-espresso-900">Home</Link>
                     <span className="px-1.5">/</span>
-                    <Link href="/products" className="transition-colors hover:text-ink-900">Shop</Link>
+                    <Link href={`/products/collections/${gender}`} className="hover:text-espresso-900">{titleFromSlug(gender)}</Link>
                     <span className="px-1.5">/</span>
-                    <span className="text-ink-700">{product.name}</span>
+                    <span className="text-espresso-800">{product.name}</span>
                 </nav>
 
-                <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-2 xl:gap-x-16">
+                <div className="mt-6 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[1.1fr_1fr] xl:gap-x-16">
                     {/* Gallery */}
-                    <div>
+                    <div className="lg:flex lg:flex-row-reverse lg:gap-4">
                         <button
                             type="button"
                             onClick={() => setIsModalOpen(true)}
-                            className="group relative block aspect-[3/4] w-full cursor-zoom-in overflow-hidden bg-ink-50"
+                            aria-label="Zoom image"
+                            className="relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-3xl bg-oat-100"
                         >
                             <Image
                                 src={product.images[activeImage] ?? product.images[0]}
                                 alt={product.name}
                                 fill
                                 priority
-                                sizes="(min-width: 1024px) 45vw, 100vw"
-                                className="pointer-events-none object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                                sizes="(min-width: 1024px) 50vw, 100vw"
+                                className="object-cover"
                             />
-                            <span className="pointer-events-none absolute bottom-4 right-4 flex items-center gap-1.5 bg-white/90 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-900 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100">
-                                <Search className="h-3 w-3" />
-                                Zoom
-                            </span>
                         </button>
 
                         {product.images.length > 1 && (
-                            <div className="mt-4 grid grid-cols-5 gap-3">
+                            <div className="mt-3 flex gap-3 lg:mt-0 lg:w-20 lg:shrink-0 lg:flex-col">
                                 {product.images.map((img, index) => (
                                     <button
                                         key={index}
                                         onMouseEnter={() => setActiveImage(index)}
                                         onClick={() => setActiveImage(index)}
-                                        className={`relative aspect-[3/4] overflow-hidden bg-ink-50 transition ${
-                                            activeImage === index
-                                                ? "opacity-100 ring-1 ring-ink-400 ring-offset-2"
-                                                : "opacity-60 hover:opacity-100"
+                                        aria-label={`Show image ${index + 1}`}
+                                        className={`relative aspect-[4/5] w-16 overflow-hidden rounded-xl bg-oat-100 transition lg:w-full ${
+                                            activeImage === index ? "ring-2 ring-espresso-900 ring-offset-2 ring-offset-cream" : "opacity-60 hover:opacity-100"
                                         }`}
                                     >
-                                        <Image src={img} alt="" fill sizes="120px" className="object-cover" />
+                                        <Image src={img} alt="" fill sizes="80px" className="object-cover" />
                                     </button>
                                 ))}
                             </div>
@@ -166,35 +187,54 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                     </div>
 
                     {/* Info */}
-                    <div className="lg:sticky lg:top-24 lg:h-fit">
-                        <span className="eyebrow">Celestique</span>
-                        <h1 className="mt-2 font-display text-2xl font-medium tracking-[0.01em] text-ink-900 sm:text-3xl">
-                            {product.name}
-                        </h1>
-                        <p className="mt-3 text-lg text-ink-900">&#8358;{product.price.toLocaleString()}</p>
+                    <div className="lg:sticky lg:top-28 lg:h-fit">
+                        <p className="eyebrow">{titleFromSlug(gender)} · {CATEGORY_LABEL[product.category] ?? titleFromSlug(product.category)}</p>
+                        <h1 className="mt-3 font-display text-4xl leading-[1.05] text-espresso-900 sm:text-5xl">{product.name}</h1>
+                        <div className="mt-4 flex items-center gap-3">
+                            <p className="text-xl font-bold text-espresso-900">{formatKES(product.price)}</p>
+                            <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${stock.cls}`}>{stock.label}</span>
+                        </div>
 
-                        <p className="mt-3 flex items-center gap-2 text-xs uppercase tracking-[0.12em] text-ink-500">
-                            <span className="relative flex h-2 w-2 items-center justify-center">
-                                <span className={`absolute h-2 w-2 rounded-full opacity-60 animate-pulse-ring ${dotColor}`} />
-                                <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-                            </span>
-                            {stockLabel}
-                        </p>
-
-                        <div className="my-7 h-px bg-ink-100" />
+                        {/* Colour */}
+                        <div className="mt-8">
+                            <p className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">
+                                Colour {selectedColor && <span className="ml-1 font-normal normal-case tracking-normal text-espresso-600">· {selectedColor}</span>}
+                            </p>
+                            <div className="mt-3 flex flex-wrap gap-2.5">
+                                {product.colors.map((color) => (
+                                    <button
+                                        key={color}
+                                        onClick={() => setSelectedColor((c) => (c === color ? "" : color))}
+                                        aria-label={color}
+                                        aria-pressed={selectedColor === color}
+                                        title={color}
+                                        className={`h-9 w-9 rounded-full border border-espresso-900/15 transition ${
+                                            selectedColor === color ? "ring-2 ring-espresso-900 ring-offset-2 ring-offset-cream" : "hover:scale-105"
+                                        }`}
+                                        style={{ backgroundColor: colorHex(color) }}
+                                    />
+                                ))}
+                            </div>
+                        </div>
 
                         {/* Size */}
-                        <div>
-                            <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">Size</span>
+                        <div className="mt-7">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Size</p>
+                                <Link href="/size-guide" className="inline-flex items-center gap-1.5 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">
+                                    <Ruler className="h-3.5 w-3.5" /> Size guide
+                                </Link>
+                            </div>
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {product.sizes.map((size) => (
                                     <button
                                         key={size}
                                         onClick={() => setSelectedSize((s) => (s === size ? "" : size))}
-                                        className={`flex h-10 min-w-[3rem] items-center justify-center border px-3 text-xs uppercase tracking-[0.08em] transition ${
+                                        aria-pressed={selectedSize === size}
+                                        className={`${optionBase} min-w-[3.25rem] ${
                                             selectedSize === size
-                                                ? "border-ink-900 bg-ink-900 text-white"
-                                                : "border-ink-200 text-ink-700 hover:border-ink-900"
+                                                ? "border-espresso-900 bg-espresso-900 text-cream"
+                                                : "border-espresso-900/20 text-espresso-900 hover:border-espresso-900"
                                         }`}
                                     >
                                         {size}
@@ -203,113 +243,93 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                             </div>
                         </div>
 
-                        {/* Colour */}
-                        <div className="mt-6">
-                            <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">Colour</span>
-                            <div className="mt-3 flex flex-wrap gap-2">
-                                {product.colors.map((color) => (
-                                    <button
-                                        key={color}
-                                        onClick={() => setSelectedColor((c) => (c === color ? "" : color))}
-                                        className={`inline-flex h-10 items-center gap-2 border px-3 text-xs uppercase tracking-[0.08em] transition ${
-                                            selectedColor === color
-                                                ? "border-ink-900 text-ink-900"
-                                                : "border-ink-200 text-ink-600 hover:border-ink-900"
-                                        }`}
-                                    >
-                                        <span
-                                            className="inline-block h-3.5 w-3.5 rounded-full border border-ink-200"
-                                            style={{ backgroundColor: color.toLowerCase() }}
-                                        />
-                                        {color}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Quantity */}
-                        <div className="mt-6">
-                            <span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">Quantity</span>
-                            <div className="mt-3 flex h-9 w-fit items-center border border-ink-200">
+                        {/* Quantity + add */}
+                        <div className="mt-8 flex gap-3">
+                            <div className="flex h-12 items-center rounded-full border border-espresso-900/20">
                                 <button
                                     onClick={() => setSelectedQuantity((q) => Math.max(1, q - 1))}
                                     disabled={selectedQuantity <= 1}
-                                    className="flex h-full w-9 items-center justify-center text-sm text-ink-700 transition-colors hover:bg-ink-50 disabled:cursor-not-allowed disabled:text-ink-300"
+                                    className="flex h-full w-11 items-center justify-center text-espresso-900 disabled:text-espresso-900/30"
                                     aria-label="Decrease quantity"
                                 >
-                                    &minus;
+                                    <Minus className="h-3.5 w-3.5" />
                                 </button>
-                                <span className="flex h-full w-10 items-center justify-center border-x border-ink-200 text-xs">
-                                    {selectedQuantity}
-                                </span>
+                                <span className="w-6 text-center text-sm font-bold text-espresso-900">{selectedQuantity}</span>
                                 <button
                                     onClick={() => setSelectedQuantity((q) => Math.min(product.quantity, q + 1))}
                                     disabled={selectedQuantity >= product.quantity}
-                                    className="flex h-full w-9 items-center justify-center text-sm text-ink-700 transition-colors hover:bg-ink-50 disabled:cursor-not-allowed disabled:text-ink-300"
+                                    className="flex h-full w-11 items-center justify-center text-espresso-900 disabled:text-espresso-900/30"
                                     aria-label="Increase quantity"
                                 >
-                                    +
+                                    <Plus className="h-3.5 w-3.5" />
                                 </button>
                             </div>
+                            <button onClick={handleAddToCart} disabled={outOfStock || loading} className="btn btn-dark h-12 flex-1">
+                                {loading ? <Loader /> : outOfStock ? "Sold out" : `Add to bag · ${formatKES(product.price * selectedQuantity)}`}
+                            </button>
+                            <button
+                                onClick={handleSave}
+                                disabled={wishlistLoading}
+                                aria-label={saved ? "Saved to wishlist" : "Save to wishlist"}
+                                className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-espresso-900/20 text-espresso-900 transition-colors hover:border-espresso-900"
+                            >
+                                {wishlistLoading ? <LoaderDark /> : saved ? <FaHeart className="h-4 w-4" /> : <FaRegHeart className="h-4 w-4" />}
+                            </button>
                         </div>
 
-                        {/* Actions */}
-                        <button
-                            onClick={handleAddToCart}
-                            disabled={outOfStock || loading}
-                            className="mt-8 flex h-12 w-full items-center justify-center bg-ink-900 text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-ink-700 disabled:cursor-not-allowed disabled:bg-ink-300"
-                        >
-                            {loading ? <Loader /> : outOfStock ? "Out of stock" : "Add to bag"}
-                        </button>
+                        {/* Delivery & exchanges */}
+                        <ul className="mt-6 space-y-3 rounded-2xl bg-oat-100 p-5 text-sm text-espresso-800">
+                            <li className="flex items-start gap-3">
+                                <Truck className="mt-0.5 h-4 w-4 shrink-0 text-espresso-700" />
+                                <span>
+                                    <strong className="text-espresso-900">Free Nairobi delivery</strong> on orders over {formatKES(siteConfig.freeDeliveryThreshold)}.
+                                    Delivered across Kenya in {siteConfig.delivery.countrywideDays}.
+                                </span>
+                            </li>
+                            <li className="flex items-start gap-3">
+                                <RefreshCw className="mt-0.5 h-4 w-4 shrink-0 text-espresso-700" />
+                                <span>
+                                    <strong className="text-espresso-900">Easy size exchanges</strong> within {siteConfig.exchangeDays} days.
+                                </span>
+                            </li>
+                        </ul>
 
-                        <button
-                            onClick={handleSave}
-                            disabled={wishlistLoading}
-                            className="mt-3 flex h-12 w-full items-center justify-center gap-2 border border-ink-300 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900 transition-colors hover:border-ink-900"
-                        >
-                            {wishlistLoading ? (
-                                <LoaderDark />
-                            ) : (
-                                <>
-                                    {saved ? <FaHeart className="h-3.5 w-3.5" /> : <FaRegHeart className="h-3.5 w-3.5" />}
-                                    {saved ? "Saved" : "Save for later"}
-                                </>
-                            )}
-                        </button>
-
-                        <div className="mt-9 border-t border-ink-100 pt-6">
-                            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">Details</h2>
-                            <p className="mt-3 text-sm leading-relaxed text-ink-600">{product.description}</p>
+                        {/* Details */}
+                        <div className="mt-6 border-t border-espresso-900/10">
+                            <Accordion title="Description" defaultOpen>
+                                <p>{product.description}</p>
+                            </Accordion>
+                            <Accordion title="Fabric & care">
+                                <ul className="space-y-1.5 [&_li]:ml-5 [&_li]:list-disc">
+                                    <li>High-quality, breathable cotton.</li>
+                                    <li>Machine wash cold on a gentle cycle, with similar colours.</li>
+                                    <li>Line dry in the shade and iron on low if needed.</li>
+                                </ul>
+                            </Accordion>
+                            <Accordion title="Delivery & exchanges">
+                                <p>
+                                    Nairobi: {siteConfig.delivery.nairobiDays}. Rest of Kenya: {siteConfig.delivery.countrywideDays}. See{" "}
+                                    <Link href="/delivery" className="font-bold text-espresso-900 underline underline-offset-4">delivery fees</Link> and our{" "}
+                                    <Link href="/exchanges" className="font-bold text-espresso-900 underline underline-offset-4">exchange policy</Link>.
+                                </p>
+                            </Accordion>
                         </div>
                     </div>
                 </div>
             </div>
 
             {isModalOpen && (
-                <div
-                    className="fixed inset-0 z-[60] flex items-center justify-center bg-ink-900/90 p-4"
-                    onClick={() => setIsModalOpen(false)}
-                >
-                    <button
-                        onClick={() => setIsModalOpen(false)}
-                        aria-label="Close"
-                        className="absolute right-5 top-5 text-white/80 transition-colors hover:text-white"
-                    >
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-espresso-950/90 p-4" onClick={() => setIsModalOpen(false)}>
+                    <button onClick={() => setIsModalOpen(false)} aria-label="Close" className="absolute right-5 top-5 text-cream/80 transition-colors hover:text-cream">
                         <X className="h-6 w-6" />
                     </button>
                     <div className="relative h-[88vh] w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
-                        <Image
-                            src={product.images[activeImage] ?? product.images[0]}
-                            alt={product.name}
-                            fill
-                            sizes="90vw"
-                            className="object-contain"
-                        />
+                        <Image src={product.images[activeImage] ?? product.images[0]} alt={product.name} fill sizes="90vw" className="object-contain" />
                     </div>
                 </div>
             )}
 
-            <ProductSet1 header="You might also like" subheader="Recommended for you" />
+            <ProductSet1 header="You might also like" subheader="More cotton favourites" />
         </>
     );
 }

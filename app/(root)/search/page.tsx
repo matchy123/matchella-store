@@ -9,6 +9,7 @@ import ProductCard from '@/components/ui/ProductCard';
 import ProductGridSkeleton from '@/components/ui/skelentons/ProductGridSkeleton';
 import { Search as SearchIcon, X } from 'lucide-react';
 import debounce from 'lodash.debounce';
+import { formatKES } from "@/lib/format";
 
 const POPULAR = ['Dresses', 'Shirts', 'Tops', 'Shorts', 'Gowns'];
 
@@ -171,7 +172,7 @@ export default function SearchPage() {
                             {s.name}
                           </span>
                           <span className="mt-0.5 block text-xs text-ink-500">
-                            ₦{s.price?.toLocaleString()}
+                            {formatKES(s.price)}
                           </span>
                         </span>
                       </button>

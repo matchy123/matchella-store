@@ -64,7 +64,7 @@ export default function LoginForm() {
             <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900">
                 Sign in
             </h1>
-            <p className="mt-2 text-sm text-ink-500">Welcome back to Celestique.</p>
+            <p className="mt-2 text-sm text-ink-500">Welcome back to Matchella.</p>
 
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-5">
@@ -123,7 +123,7 @@ export default function LoginForm() {
                     </Button>
 
                     <p className="text-center text-sm text-ink-500">
-                        New to Celestique?{' '}
+                        New to Matchella?{' '}
                         <Link className="text-ink-900 underline underline-offset-4 hover:text-ink-500" href="/register">
                             Create an account
                         </Link>

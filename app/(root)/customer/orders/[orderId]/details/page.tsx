@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { getOrderDetails } from '@/services/order';
+import { formatKES } from "@/lib/format";
 
 const TRACK_STEPS = ['Processing', 'Shipped', 'Delivered'] as const;
 
@@ -200,7 +201,7 @@ export default function OrderDetailsPage({
                             Qty {item.quantity}
                           </p>
                           <p className="mt-auto pt-3 text-sm font-medium text-ink-900">
-                            &#8358;{item.subtotal.toLocaleString()}
+                            {formatKES(item.subtotal)}
                           </p>
                         </div>
                       </li>
@@ -209,17 +210,17 @@ export default function OrderDetailsPage({
                   <div className="space-y-2 border-t border-ink-100 px-5 py-5 text-sm">
                     <div className="flex justify-between text-ink-500">
                       <span>Subtotal</span>
-                      <span>&#8358;{itemsSubtotal.toLocaleString()}</span>
+                      <span>{formatKES(itemsSubtotal)}</span>
                     </div>
                     <div className="flex justify-between text-ink-500">
                       <span>Delivery</span>
                       <span>
-                        {delivery > 0 ? `₦${delivery.toLocaleString()}` : 'Free'}
+                        {delivery > 0 ? `${formatKES(delivery)}` : 'Free'}
                       </span>
                     </div>
                     <div className="flex justify-between border-t border-ink-100 pt-2 text-base font-medium text-ink-900">
                       <span>Total</span>
-                      <span>&#8358;{order.totalAmount.toLocaleString()}</span>
+                      <span>{formatKES(order.totalAmount)}</span>
                     </div>
                   </div>
                 </section>

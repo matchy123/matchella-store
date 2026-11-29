@@ -5,33 +5,32 @@ export const navigation = {
       name: 'Women',
       sections: [
         {
-          id: 'clothing',
-          name: 'Clothing',
+          id: 'pajamas',
+          name: 'Pajamas',
           items: [
-            { name: 'Tops', href: '/products/collections/women/tops' },
-            { name: 'Dresses', href: '/products/collections/women/dresses' },
+            { name: 'Long Pajama Sets', href: '/products/collections/women/pajama-sets' },
+            { name: 'Short Pajama Sets', href: '/products/collections/women/shorts-sets' },
             { name: 'All Women', href: '/products/collections/women' },
           ],
-        }
+        },
       ],
     },
     {
-      id: 'men',
-      name: 'Men',
+      id: 'kids',
+      name: 'Kids',
       sections: [
         {
-          id: 'clothing',
-          name: 'Clothing',
+          id: 'pajamas',
+          name: 'Pajamas',
           items: [
-            { name: 'Shirts', href: '/products/collections/men/shirts' },
-            { name: 'Shorts', href: '/products/collections/men/shorts' },
-            { name: 'All Men', href: '/products/collections/men' },
+            { name: 'Kids Pajama Sets', href: '/products/collections/kids/pajama-sets' },
+            { name: 'All Kids', href: '/products/collections/kids' },
           ],
         },
       ],
     },
   ],
   pages: [
-    { name: 'Products', href: '/products' },
+    { name: 'Shop All', href: '/products' },
   ],
 }

@@ -28,6 +28,17 @@ function Verve() {
   );
 }
 
+export function MpesaMark() {
+  return (
+    <span className="inline-flex items-center gap-1.5" title="M-Pesa">
+      <span className="flex h-6 items-center rounded-[3px] bg-[#4CAF50] px-2 text-[11px] font-bold tracking-tight text-white">
+        M-PESA
+      </span>
+      <span className="text-sm font-medium text-ink-900">Lipa na M-Pesa</span>
+    </span>
+  );
+}
+
 export function PaystackMark() {
   return (
     <span className="inline-flex items-center gap-1.5" title="Paystack">

@@ -123,18 +123,18 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
   const crumbs = breadcrumb ?? [{ label: 'Home', href: '/' }, { label: 'Shop' }];
 
   return (
-    <div className="bg-white">
+    <div>
       {title && (
-        <div className="mx-auto max-w-[1400px] px-4 pt-10 sm:px-6 lg:px-10">
-          <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900 sm:text-4xl">
+        <div className="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-10">
+          <h1 className="font-wide text-4xl leading-[0.95] text-espresso-900 sm:text-5xl">
             {title}
           </h1>
         </div>
       )}
 
       {/* Toolbar */}
-      <div className="border-b border-ink-100 px-4 sm:px-6 lg:px-10">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-between py-3">
+      <div className="border-b border-ink-100">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-10">
           <div className="flex items-center gap-4">
             <button
               onClick={() => setFiltersOpen(true)}
@@ -171,7 +171,7 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
             {sortOpen && (
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setSortOpen(false)} />
-                <div className="absolute right-0 top-full z-20 mt-2 w-48 border border-ink-100 bg-white py-1 shadow-lg">
+                <div className="absolute right-0 top-full z-20 mt-2 w-48 overflow-hidden rounded-xl border border-espresso-900/10 bg-cream py-1 shadow-[0_18px_40px_-20px_rgba(62,39,35,0.35)]">
                   <button onClick={() => changeSort('')} className={sortRow(sort === '')}>
                     Featured
                   </button>
@@ -191,12 +191,12 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
         </div>
 
         {chips.length > 0 && (
-          <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-2 pb-3">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 pb-3 sm:px-6 lg:px-10">
             {chips.map((chip) => (
               <button
                 key={`${chip.type}-${chip.value}`}
                 onClick={() => removeChip(chip)}
-                className="inline-flex items-center gap-1.5 border border-ink-200 px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+                className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 px-3 py-1.5 text-[11px] uppercase tracking-[0.12em] text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
               >
                 {chip.label}
                 <X className="h-3 w-3" />
@@ -213,7 +213,7 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
       </div>
 
       {/* Body */}
-      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="flex gap-10 py-10 lg:py-12">
           <ProductFilters
             colors={colors}
@@ -233,7 +233,7 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
                 <p className="text-sm text-ink-500">{error}</p>
                 <button
                   onClick={fetchProducts}
-                  className="mt-4 border border-ink-900 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition hover:bg-ink-900 hover:text-white"
+                  className="mt-4 btn btn-outline"
                 >
                   Retry
                 </button>
@@ -246,7 +246,7 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
                 <p className="mt-2 text-sm text-ink-500">Try removing a filter or two.</p>
                 <button
                   onClick={clearAll}
-                  className="mt-6 border border-ink-900 px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition hover:bg-ink-900 hover:text-white"
+                  className="mt-6 btn btn-outline"
                 >
                   Clear all filters
                 </button>

@@ -1,38 +1,48 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { Fraunces, Hanken_Grotesk } from "next/font/google";
+import { Archivo, Instrument_Serif, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 import WhatsappIcon from "@/components/shared/WhatasappIcon";
 import { Toaster } from 'react-hot-toast'
 import Navbar from "@/components/shared/Navbar";
 import Footer from "@/components/shared/Footer";
+import AnnouncementBar from "@/components/shared/AnnouncementBar";
+import { siteConfig } from "@/lib/site";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
   variable: "--font-geist-sans",
   weight: "100 900",
 });
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
-});
-const hanken = Hanken_Grotesk({
+// IBM Plex Mono: small eyebrow labels
+const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-mono",
+  display: "swap",
+});
+// Archivo: body text, and (stretched wide + heavy) the big headlines via .font-wide
+const archivo = Archivo({
+  subsets: ["latin"],
+  axes: ["wdth"],
   variable: "--font-sans",
   display: "swap",
 });
-const fraunces = Fraunces({
+// Instrument Serif: elegant serif for headings and the italic accent words
+const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400",
   style: ["normal", "italic"],
   variable: "--font-display",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Celestique",
-  description: "The modern e-commerce site",
+  title: {
+    default: "Matchella | Pajamas for Women & Kids in Kenya",
+    template: "%s | Matchella",
+  },
+  description: siteConfig.description,
 };
 
 export default function RootLayout({
@@ -43,8 +53,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${hanken.variable} ${fraunces.variable} ${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col font-sans text-ink antialiased`}
+        className={`${archivo.variable} ${instrumentSerif.variable} ${geistSans.variable} ${plexMono.variable} flex min-h-screen flex-col bg-cream font-sans text-ink antialiased`}
       >
+        <AnnouncementBar />
         <Navbar />
         <div className="flex-1">{children}</div>
         <WhatsappIcon />
@@ -52,13 +63,13 @@ export default function RootLayout({
           // Global default options
           success: {
             style: {
-              background: 'green',
-              color: 'white',
+              background: '#3E2723',
+              color: '#FFEDA2',
             },
           },
           error: {
             style: {
-              background: 'red',
+              background: '#B42318',
               color: 'white',
             },
           },

@@ -1,46 +1,51 @@
-'use client';
-
 import Link from 'next/link';
-import { Instagram, Facebook, Twitter } from 'lucide-react';
+import { Instagram } from 'lucide-react';
+import { FaTiktok, FaWhatsapp } from 'react-icons/fa';
 import { FooterSections } from '@/constants/footer';
+import { siteConfig } from '@/lib/site';
+import Logo from './Logo';
 
 export default function Footer() {
     return (
-        <footer className="bg-ink-900 text-ink-300">
-            <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-20">
-                <div className="h-px bg-white/10" />
-                <div className="grid grid-cols-1 gap-12 py-16 lg:grid-cols-[1.5fr_2fr]">
+        <footer className="mt-6">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+                <div className="grid grid-cols-1 gap-10 border-t border-espresso-900/10 py-12 lg:grid-cols-[1.3fr_2fr]">
                     <div className="max-w-sm">
-                        <h2 className="font-display text-2xl font-medium tracking-[0.02em] text-white">Celestique</h2>
-                        <p className="mt-4 text-sm leading-relaxed text-ink-400">
-                            A considered wardrobe for the everyday. Restrained design, honest
-                            materials and pieces made to stay with you well beyond a single season.
+                        <Link href="/" aria-label="Matchella home" className="inline-block">
+                            <Logo className="h-20 w-auto" />
+                        </Link>
+                        <p className="mt-4 text-sm leading-relaxed text-espresso-700">
+                            {siteConfig.tagline} Delivered across Kenya.
                         </p>
-                        <div className="mt-6 flex items-center gap-4">
-                            <Link href="#" aria-label="Instagram" className="text-ink-400 transition-colors hover:text-white">
-                                <Instagram strokeWidth={1.5} className="h-5 w-5" />
-                            </Link>
-                            <Link href="#" aria-label="Facebook" className="text-ink-400 transition-colors hover:text-white">
-                                <Facebook strokeWidth={1.5} className="h-5 w-5" />
-                            </Link>
-                            <Link href="#" aria-label="Twitter" className="text-ink-400 transition-colors hover:text-white">
-                                <Twitter strokeWidth={1.5} className="h-5 w-5" />
-                            </Link>
+                        <div className="mt-5 flex items-center gap-2">
+                            {[
+                                { href: siteConfig.social.instagram, label: 'Instagram', icon: <Instagram strokeWidth={1.75} className="h-4 w-4" /> },
+                                { href: siteConfig.social.tiktok, label: 'TikTok', icon: <FaTiktok className="h-3.5 w-3.5" /> },
+                                { href: `https://wa.me/${siteConfig.whatsappNumber}`, label: 'WhatsApp', icon: <FaWhatsapp className="h-4 w-4" /> },
+                            ].map((s) => (
+                                <Link
+                                    key={s.label}
+                                    href={s.href}
+                                    aria-label={s.label}
+                                    className="flex h-9 w-9 items-center justify-center rounded-full border border-espresso-900/20 text-espresso-900 transition-colors hover:bg-espresso-900 hover:text-cream"
+                                >
+                                    {s.icon}
+                                </Link>
+                            ))}
                         </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-8 sm:grid-cols-4">
-                        {FooterSections.map((section, index) => (
-                            <div key={index}>
-                                <h3 className="text-[11px] font-medium uppercase tracking-[0.2em] text-white">
-                                    {section.title}
-                                </h3>
-                                <ul className="mt-4 space-y-3">
-                                    {section.links.map((link, linkIndex) => (
-                                        <li key={linkIndex}>
+                        {FooterSections.map((section) => (
+                            <div key={section.title}>
+                                <h3 className="text-[10px] font-bold uppercase tracking-[0.2em] text-espresso-900">{section.title}</h3>
+                                <ul className="mt-4 space-y-2.5">
+                                    {section.links.map((link) => (
+                                        <li key={link.label}>
                                             <Link
                                                 href={link.href}
-                                                className="text-sm text-ink-400 transition-colors hover:text-white"
+                                                {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                                className="text-sm text-espresso-700 underline-offset-4 transition-colors hover:text-espresso-900 hover:underline"
                                             >
                                                 {link.label}
                                             </Link>
@@ -52,9 +57,9 @@ export default function Footer() {
                     </div>
                 </div>
 
-                <div className="flex flex-col items-center justify-between gap-4 border-t border-white/10 pb-10 pt-6 sm:flex-row">
-                    <p className="text-xs text-ink-500">&copy; {new Date().getFullYear()} Celestique. All rights reserved.</p>
-                    <p className="text-xs uppercase tracking-[0.15em] text-ink-500">Visa · Mastercard · Verve · Paystack</p>
+                <div className="flex flex-col items-center justify-between gap-3 border-t border-espresso-900/15 py-6 text-xs text-espresso-600 sm:flex-row">
+                    <p>&copy; {new Date().getFullYear()} Matchella. All rights reserved.</p>
+                    <p>Delivered across Kenya</p>
                 </div>
             </div>
         </footer>

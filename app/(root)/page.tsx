@@ -1,45 +1,40 @@
-import HeroSection from "@/components/ui/HeroSection";
-import GenderGridImage from "@/components/ui/GenderGridImages";
-import ProductSet1 from "@/components/shared/ProductSet1";
-import ProductSet2 from "@/components/shared/ProductSet2";
-import UspStrip from "@/components/shared/UspStrip";
-import FeaturedCategories from "@/components/shared/FeaturedCategories";
+import HeroBanner from "@/components/home/HeroBanner";
+import UspStrip from "@/components/home/UspStrip";
+import ProductRow from "@/components/home/ProductRow";
+import CategoryCards from "@/components/home/CategoryCards";
 import Newsletter from "@/components/shared/Newsletter";
 
 export default function Home() {
   return (
-    <div className="bg-white">
-      <HeroSection
-        imageUrl="https://www.bolapsd.xyz/cdn/shop/files/88.jpg?v=1788559375&width=2000"
-        eyebrow="New Season"
-        title={"Quiet luxury,\nworn every day"}
-        subtitle="Considered essentials in a restrained palette, made to last and made to layer."
-        ctaLabel="Shop the collection"
-        ctaHref="/products"
+    <>
+      <HeroBanner
+        image="/images/site/hero.jpg"
+        eyebrow="Premium cotton pajamas"
+        title={"Matchella,"}
+        accent="for the softest version of you."
+        subtitle="Made from high-quality, breathable cotton that feels soft from the very first night and only gets better with every wash. Pajama sets for women and kids, now available across Kenya."
+        cta={{ label: "Shop pajamas", href: "/products" }}
+        secondaryCta={{ label: "Shop kids", href: "/products/collections/kids" }}
       />
+
+      <ProductRow eyebrow="Fresh cotton sets, just landed" title="New" accent="in." start={0} count={4} />
+
+      <CategoryCards
+        eyebrow="Find your fit"
+        title="Shop by"
+        accent="category."
+        cards={[
+          { label: "Long Sets", href: "/products/collections/women/pajama-sets", image: "/images/products/sage-cotton-button-up-set-1.svg" },
+          { label: "Short Sets", href: "/products/collections/women/shorts-sets", image: "/images/products/gingham-shorts-set-1.svg" },
+          { label: "Kids", href: "/products/collections/kids", image: "/images/products/kids-dino-print-set-1.svg" },
+        ]}
+      />
+
+      <ProductRow eyebrow="The ones everyone sleeps in" title="Best" accent="sellers." start={4} count={4} />
 
       <UspStrip />
 
-      <ProductSet1 header="Shop the latest" subheader="Men's T-Shirts" />
-
-      <FeaturedCategories />
-
-      <GenderGridImage />
-
-      <HeroSection
-        imageUrl="https://www.bolapsd.xyz/cdn/shop/files/88.jpg?v=1788559375&width=2000"
-        eyebrow="The Edit"
-        title={"Made for\nthe evening"}
-        subtitle="Dresses and gowns with a sculptural line, for the moments that ask for more."
-        ctaLabel="Explore the edit"
-        ctaHref="/products/collections/women/dresses"
-        align="left"
-        height="tall"
-      />
-
-      <ProductSet2 header="Female catalogue" subheader="Dresses & Gowns" />
-
       <Newsletter />
-    </div>
+    </>
   );
 }

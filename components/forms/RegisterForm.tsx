@@ -58,7 +58,7 @@ export default function RegisterForm() {
   const textFields: { name: FieldName; label: string; placeholder: string; type: string }[] = [
     { name: "firstname", label: "First name", placeholder: "Jane", type: "text" },
     { name: "lastname", label: "Last name", placeholder: "Doe", type: "text" },
-    { name: "phonenumber", label: "Phone number", placeholder: "0801 234 5678", type: "tel" },
+    { name: "phonenumber", label: "Phone number", placeholder: "0712 345 678", type: "tel" },
     { name: "email", label: "Email", placeholder: "you@example.com", type: "text" },
   ];
 
@@ -67,7 +67,7 @@ export default function RegisterForm() {
       <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900">
         Create account
       </h1>
-      <p className="mt-2 text-sm text-ink-500">Start shopping with Celestique and enjoy member deals.</p>
+      <p className="mt-2 text-sm text-ink-500">Start shopping with Matchella and enjoy member deals.</p>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-5">

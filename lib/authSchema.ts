@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { KENYAN_PHONE_REGEX, KENYAN_PHONE_MESSAGE } from "@/lib/phone";
 
 //signup schema
 export const SignUpFormSchema = z.object({
@@ -11,9 +12,8 @@ export const SignUpFormSchema = z.object({
         .max(20, { message: "Lastname must be no more than 20 characters." })
         .regex(/^[a-zA-Z]+$/, { message: "Lastname can only contain letters." }),
     phonenumber: z.string()
-        .min(11, { message: "Phone number must be at least 11 characters" })
-        .max(15, { message: "Phone numbermust be no more than 15 characters." })
-        .regex(/^\d+$/, { message: "Phone number can only contain digits" }),
+        .transform((v) => v.replace(/\s+/g, ""))
+        .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: KENYAN_PHONE_MESSAGE })),
     email: z.string()
         .min(5, { message: "Enter a valid email", })
         .regex(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, { message: "Must be a valid email address with  'name@gmail.com' " }),
