@@ -265,7 +265,13 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                                 </button>
                             </div>
                             <button onClick={handleAddToCart} disabled={outOfStock || loading} className="btn btn-dark h-12 flex-1">
-                                {loading ? <Loader /> : outOfStock ? "Sold out" : `Add to bag · ${formatKES(product.price * selectedQuantity)}`}
+                                {loading ? (
+                                    <Loader />
+                                ) : outOfStock ? (
+                                    "Sold out"
+                                ) : (
+                                    <>Add to bag<span className="hidden sm:inline">&nbsp;· {formatKES(product.price * selectedQuantity)}</span></>
+                                )}
                             </button>
                             <button
                                 onClick={handleSave}

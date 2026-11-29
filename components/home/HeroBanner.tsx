@@ -24,7 +24,7 @@ export default function HeroBanner({ image, eyebrow, title, accent, subtitle, ct
 
             <div className="relative mx-auto flex min-h-[inherit] max-w-7xl flex-col justify-center px-4 pb-20 pt-36 sm:px-6 lg:px-10 lg:pt-40">
                 {eyebrow && <p className="eyebrow text-espresso-700">{eyebrow}</p>}
-                <h1 className="mt-5 max-w-2xl font-wide text-[2.9rem] leading-[0.92] text-espresso-900 sm:text-6xl lg:text-[5rem]">
+                <h1 className="mt-5 max-w-2xl font-wide text-[clamp(2.1rem,10.5vw,2.9rem)] leading-[0.92] text-espresso-900 sm:text-6xl lg:text-[5rem]">
                     {title.split('\n').map((line, i) => (
                         <span key={i} className="block">{line}</span>
                     ))}

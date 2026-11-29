@@ -59,10 +59,6 @@ interface ShippingAddressFormProps {
     onSubmit: (data: ShippingAddress) => void;
 }
 
-type VerifyPaymentContentProps = {
-    reference?: string;
-};
-
 type FieldName = "firstname" | "lastname" | "phonenumber" | "email" | "password";
 
 type CheckOutFieldName = "firstname" | "lastname" | "phonenumber" | "city" | "country" | "address" | "postalCode";

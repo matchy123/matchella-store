@@ -97,13 +97,14 @@ handlers with real ones behind the *same* endpoints, so the frontend doesn't nee
    validation, M-Pesa wording, sample catalogue and placeholder images.
 2. ✅ **Visual redesign**: logo, brand palette, typography, full-screen hero blended with the header,
    clean minimal style, women's & kids' pajamas only.
-3. **Finish every page**
+3. ✅ **Finish every page**
    - ✅ Info pages: Delivery & Fees, Exchanges & Returns, Size Guide, Our Story, Contact, Terms.
    - ✅ Shop listing, product page, cart and checkout restyled; mock cart API (`lib/mock/cart.ts`);
      demo M-Pesa prompt at checkout.
    - ✅ Wishlist, sign-in/register, My account, orders list and order details, on demo
      in-memory sessions (`lib/mock/session.ts`). Demo checkout now creates an order.
-   - To do: 404 page, FAQ, mobile polish, SEO metadata.
+   - ✅ 404 page, FAQ, restyled search, mobile polish, SEO (page titles, share image, sitemap,
+     robots). Removed the template's unused Paystack verify page.
 
 ### Phase B: Backend
 4. **Database + products**: Prisma schema, Neon, seed data; swap the mock product routes.

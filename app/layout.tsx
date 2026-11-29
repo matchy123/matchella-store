@@ -38,11 +38,20 @@ const instrumentSerif = Instrument_Serif({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
   title: {
-    default: "Matchella | Pajamas for Women & Kids in Kenya",
+    default: "Matchella | Cotton Pajamas for Women & Kids in Kenya",
     template: "%s | Matchella",
   },
   description: siteConfig.description,
+  openGraph: {
+    type: "website",
+    siteName: "Matchella",
+    locale: "en_KE",
+    title: "Matchella | Cotton Pajamas for Women & Kids",
+    description: siteConfig.description,
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

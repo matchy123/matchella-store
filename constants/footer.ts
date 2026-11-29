@@ -17,6 +17,7 @@ export const FooterSections: { title: string; links: FooterLink[] }[] = [
             { href: '/delivery', label: 'Delivery & Fees' },
             { href: '/exchanges', label: 'Exchanges & Returns' },
             { href: '/size-guide', label: 'Size Guide' },
+            { href: '/faq', label: 'FAQ' },
         ],
     },
     {

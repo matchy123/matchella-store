@@ -11,7 +11,7 @@ import { Search as SearchIcon, X } from 'lucide-react';
 import debounce from 'lodash.debounce';
 import { formatKES } from "@/lib/format";
 
-const POPULAR = ['Dresses', 'Shirts', 'Tops', 'Shorts', 'Gowns'];
+const POPULAR = ['Button-Up', 'Gingham', 'Shorts', 'Stripe', 'Kids'];
 
 export default function SearchPage() {
   const [term, setTerm] = useState('');
@@ -109,16 +109,17 @@ export default function SearchPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 pb-24 sm:px-6 lg:px-10 lg:pb-32">
+    <div className="mx-auto max-w-7xl px-4 pb-24 sm:px-6 lg:px-10 lg:pb-32">
       {/* Search hero */}
       <div className="mx-auto max-w-2xl pt-14 text-center lg:pt-20">
-        <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900 sm:text-4xl">
-          Search the store
+        <p className="eyebrow">Search</p>
+        <h1 className="mt-3 font-wide text-4xl leading-[0.95] text-espresso-900 sm:text-5xl">
+          Find your <span className="font-accent text-[1.1em]">set.</span>
         </h1>
 
         <div ref={boxRef} className="relative mt-8">
           <form onSubmit={handleSubmit}>
-            <div className="flex items-center border-b border-ink-900">
+            <div className="flex items-center rounded-full border border-espresso-900/20 bg-white px-5 focus-within:border-espresso-900">
               <SearchIcon className="h-5 w-5 shrink-0 text-ink-400" />
               <input
                 ref={inputRef}
@@ -127,7 +128,7 @@ export default function SearchPage() {
                 onFocus={() => term.trim() && setShowSuggestions(true)}
                 onKeyDown={(e) => e.key === 'Escape' && setShowSuggestions(false)}
                 type="text"
-                placeholder="What are you looking for?"
+                placeholder="Search pajamas, e.g. satin or kids"
                 className="w-full bg-transparent px-3 py-3.5 text-base text-ink-900 placeholder:text-ink-400 focus:outline-none"
               />
               {term && (
@@ -145,7 +146,7 @@ export default function SearchPage() {
 
           {/* Suggestions */}
           {showSuggestions && (
-            <div className="absolute left-0 right-0 top-full z-40 mt-2 border border-ink-100 bg-white text-left shadow-xl">
+            <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-2xl border border-espresso-900/10 bg-cream text-left shadow-xl">
               {suggestLoading && suggestions.length === 0 ? (
                 <p className="px-5 py-4 text-sm text-ink-400">Searching…</p>
               ) : suggestions.length > 0 ? (
@@ -156,7 +157,7 @@ export default function SearchPage() {
                         onClick={() => runSearch(s.name)}
                         className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors hover:bg-ink-50"
                       >
-                        <span className="relative h-14 w-11 shrink-0 overflow-hidden bg-ink-50">
+                        <span className="relative h-14 w-11 shrink-0 overflow-hidden rounded-lg bg-oat-100">
                           {s.images?.[0] && (
                             <Image
                               src={s.images[0]}
@@ -195,7 +196,7 @@ export default function SearchPage() {
         {/* Popular searches */}
         {!searched && (
           <div className="mt-8">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-ink-400">
+            <p className="eyebrow">
               Popular searches
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
@@ -206,7 +207,7 @@ export default function SearchPage() {
                     setTerm(p);
                     runSearch(p);
                   }}
-                  className="border border-ink-200 px-4 py-2 text-xs uppercase tracking-[0.1em] text-ink-700 transition hover:border-ink-900 hover:text-ink-900"
+                  className="rounded-full bg-oat-100 px-4 py-2 text-xs font-bold text-espresso-800 transition-colors hover:bg-espresso-900 hover:text-cream"
                 >
                   {p}
                 </button>
@@ -239,7 +240,7 @@ export default function SearchPage() {
             </>
           ) : (
             <div className="py-20 text-center">
-              <h2 className="text-lg font-medium text-ink-900">
+              <h2 className="font-display text-3xl text-espresso-900">
                 No results for &ldquo;{query}&rdquo;
               </h2>
               <p className="mt-2 text-sm text-ink-500">
