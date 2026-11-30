@@ -60,6 +60,7 @@ export type ShippingInput = {
     address: string;
     city: string;
     state: string; // county
+    email?: string; // optional, for the order confirmation
 };
 
 export function validateShipping(s: Partial<ShippingInput> | undefined): ShippingInput {
@@ -69,6 +70,12 @@ export function validateShipping(s: Partial<ShippingInput> | undefined): Shippin
     }
     if (!KENYAN_COUNTIES.includes(s!.state!)) throw new StoreError('Please choose a valid county');
     return s as ShippingInput;
+}
+
+// A guest's optional email for the confirmation (ignored if it doesn't look like an email)
+function guestEmail(input: unknown) {
+    const email = String(input ?? '').trim().toLowerCase();
+    return email.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined;
 }
 
 const newReference = () => `MC-${Math.floor(100000 + Math.random() * 900000)}`;
@@ -144,7 +151,7 @@ export async function createHeldOrder(ownerKey: string, shippingInput: Partial<S
                         reference: newReference(),
                         ownerKey,
                         customerId: customer?.id,
-                        email: customer?.email,
+                        email: customer?.email ?? guestEmail(shippingInput?.email),
                         status: 'AWAITING_PAYMENT',
                         paymentStatus: 'PENDING',
                         firstName: shipping.firstName.trim(),

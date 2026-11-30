@@ -61,6 +61,7 @@ interface ShippingAddress {
     postalCode?: string;
     country: string;
     phoneNumber: string;
+    email?: string;
 }
 
 interface ShippingAddressFormProps {

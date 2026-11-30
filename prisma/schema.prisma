@@ -267,3 +267,13 @@ model Payment {
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 }
+
+// Counters for limiting repeated attempts (wrong passwords, code requests).
+// Kept in the database so every server instance shares the same limits.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

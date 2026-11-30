@@ -6,7 +6,7 @@ import { prisma } from './db';
 import { StoreError } from './errors';
 import { hashPassword, verifyPassword } from './passwords';
 import { endAllSessions, startCustomerSession, visitorId } from './session';
-import { clearAttempts, recordAttempt, tooManyAttempts } from './rate-limit';
+import { allowAttempt, clearAttempts, recordAttempt, tooManyAttempts } from './rate-limit';
 import { sendCode, useCode } from './verification';
 import type { GoogleProfile } from './google';
 import { KENYAN_PHONE_REGEX, KENYAN_PHONE_MESSAGE } from '@/lib/phone';
@@ -109,17 +109,18 @@ export async function signIn(emailInput: unknown, passwordInput: unknown, client
     const email = String(emailInput ?? '').trim().toLowerCase();
     const password = String(passwordInput ?? '');
     const keys = [`email:${email}`, `ip:${clientIp}`];
-    if (keys.some((k) => tooManyAttempts(k, k.startsWith('ip:') ? ATTEMPTS * 4 : ATTEMPTS, WINDOW))) {
+    const blocked = await Promise.all(keys.map((k) => tooManyAttempts(k, k.startsWith('ip:') ? ATTEMPTS * 4 : ATTEMPTS)));
+    if (blocked.some(Boolean)) {
         throw new StoreError('Too many attempts. Please wait 15 minutes and try again.', 429);
     }
     const customer = email ? await prisma.customer.findUnique({ where: { email } }) : null;
     // always run the password check so response time doesn't reveal whether the email exists
     const valid = await verifyPassword(password, customer?.passwordHash ?? (await getDummyHash()));
     if (!customer || !valid) {
-        keys.forEach((k) => recordAttempt(k, WINDOW));
+        await Promise.all(keys.map((k) => recordAttempt(k, WINDOW)));
         throw new StoreError('Incorrect email or password', 401);
     }
-    clearAttempts(keys[0]);
+    await clearAttempts(keys[0]);
     await startCustomerSession(customer.id);
     await adoptGuestData(customer.id);
     return customer;
@@ -143,8 +144,7 @@ export async function verifyEmail(customer: { id: string; emailVerifiedAt: Date 
 // Always answers the same way, so it can't be used to find out which emails have accounts
 export async function requestPasswordReset(emailInput: unknown, clientIp: string) {
     const ipKey = `reset-ip:${clientIp}`;
-    if (tooManyAttempts(ipKey, 10, 3_600_000)) throw new StoreError('Too many requests. Please try again in an hour.', 429);
-    recordAttempt(ipKey, 3_600_000);
+    if (!(await allowAttempt(ipKey, 10, 3_600_000))) throw new StoreError('Too many requests. Please try again in an hour.', 429);
     const email = String(emailInput ?? '').trim().toLowerCase();
     const customer = email ? await prisma.customer.findUnique({ where: { email } }) : null;
     if (customer) {

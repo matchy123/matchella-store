@@ -5,7 +5,7 @@ import type { CodePurpose } from '@prisma/client';
 import { prisma } from './db';
 import { StoreError } from './errors';
 import { codeEmail, sendEmail } from './email';
-import { recordAttempt, tooManyAttempts } from './rate-limit';
+import { allowAttempt, recordAttempt, tooManyAttempts } from './rate-limit';
 
 const CODE_MINUTES = 10;
 const MAX_TRIES = 5;
@@ -29,10 +29,9 @@ export async function sendCode(customer: { id: string; email: string }, purpose:
     // at most one code a minute, and 6 an hour, per customer
     const minuteKey = `code-min:${purpose}:${customer.id}`;
     const hourKey = `code-hour:${purpose}:${customer.id}`;
-    if (tooManyAttempts(minuteKey, 1, 60_000)) throw new StoreError('Please wait a minute before asking for another code.', 429);
-    if (tooManyAttempts(hourKey, 6, 3_600_000)) throw new StoreError('Too many codes requested. Please try again in an hour.', 429);
-    recordAttempt(minuteKey, 60_000);
-    recordAttempt(hourKey, 3_600_000);
+    if (await tooManyAttempts(hourKey, 6)) throw new StoreError('Too many codes requested. Please try again in an hour.', 429);
+    if (!(await allowAttempt(minuteKey, 1, 60_000))) throw new StoreError('Please wait a minute before asking for another code.', 429);
+    await recordAttempt(hourKey, 3_600_000);
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     await prisma.$transaction([

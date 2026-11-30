@@ -3,6 +3,7 @@ import 'server-only';
 import { prisma } from './db';
 import { StoreError } from './errors';
 import { createHeldOrder, HOLD_MINUTES, releaseExpiredHolds, toOrderDTO, type ShippingInput } from './orders';
+import { notifyOrderPaid } from './notifications';
 import { friendlyResult, mpesaMode, parseCallback, stkPush, stkQuery } from './mpesa';
 import { KENYAN_PHONE_REGEX, KENYAN_PHONE_MESSAGE, toMpesaPhone } from '@/lib/phone';
 
@@ -137,6 +138,10 @@ async function settle(paymentId: string, outcome: Outcome) {
             }
         }
     });
+
+    // only reached once per payment (the PENDING → PAID claim above), so emails go out once
+    const paid = await prisma.order.findUnique({ where: { id: order.id }, include: { items: true, payments: true } });
+    if (paid?.paymentStatus === 'PAID') await notifyOrderPaid(paid);
 }
 
 /** Handles what Safaricom posts to our secret callback URL. */

@@ -74,6 +74,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
       lastname: "",
       phonenumber: "",
       payphone: "",
+      email: "",
       address: "",
       city: "",
       state: "",
@@ -91,6 +92,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
         if (!v.firstname) form.setValue("firstname", user.firstname);
         if (!v.lastname) form.setValue("lastname", user.lastname);
         if (!v.phonenumber && user.phoneNumber) form.setValue("phonenumber", user.phoneNumber);
+        if (!v.email && user.email) form.setValue("email", user.email);
       })
       .catch(() => {});
   }, [firstname, form]);
@@ -152,6 +154,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
           state: values.state,
           postalCode: values.postalCode,
           country: "Kenya",
+          email: values.email || undefined,
         },
         values.payphone
       );
@@ -229,6 +232,18 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                   <label className={labelClass}>Phone number for delivery</label>
                   <Input type="tel" autoComplete="tel" {...field} placeholder="0712 345 678" className={inputBase} />
                   <p className="pt-2 text-xs text-espresso-600">We&apos;ll call or WhatsApp you on this number about your delivery.</p>
+                  <FormMessage className="pt-1 text-xs text-red-600" />
+                </div>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <div>
+                  <label className={labelClass}>Email <span className="font-normal text-espresso-500">(optional)</span></label>
+                  <Input type="email" autoComplete="email" {...field} disabled={!!firstname} placeholder="you@example.com" className={inputBase} />
+                  <p className="pt-2 text-xs text-espresso-600">{firstname ? "Your order confirmation goes to your account email." : "For your order confirmation."}</p>
                   <FormMessage className="pt-1 text-xs text-red-600" />
                 </div>
               )}

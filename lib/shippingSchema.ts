@@ -14,6 +14,8 @@ export const shippingFormSchema = z.object({
     phonenumber: z.string()
         .transform((v) => v.replace(/\s+/g, ""))
         .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: KENYAN_PHONE_MESSAGE })),
+    // optional: where we send the order confirmation
+    email: z.union([z.literal(""), z.string().trim().email({ message: "Enter a valid email, or leave it empty" }).max(120)]).optional(),
     city: z.string()
         .regex(/^[a-zA-Z\s'-]+$/, { message: "Town can only contain letters" }),
     country: z.string(),
