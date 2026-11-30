@@ -8,8 +8,7 @@ export const navigation = {
           id: 'pajamas',
           name: 'Pajamas',
           items: [
-            { name: 'Long Pajama Sets', href: '/products/collections/women/pajama-sets' },
-            { name: 'Short Pajama Sets', href: '/products/collections/women/shorts-sets' },
+            { name: 'Pajama Sets', href: '/products/collections/women/pajama-sets' },
             { name: 'All Women', href: '/products/collections/women' },
           ],
         },

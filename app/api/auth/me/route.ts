@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { currentUser } from '@/lib/mock/session';
+import { currentUser } from '@/server/session';
 
 export const dynamic = 'force-dynamic';
 

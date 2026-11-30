@@ -11,7 +11,7 @@ import { Search as SearchIcon, X } from 'lucide-react';
 import debounce from 'lodash.debounce';
 import { formatKES } from "@/lib/format";
 
-const POPULAR = ['Button-Up', 'Gingham', 'Shorts', 'Stripe', 'Kids'];
+const POPULAR = ['Button-Up', 'Sateen', 'Gingham', 'Stripe', 'Kids'];
 
 export default function SearchPage() {
   const [term, setTerm] = useState('');

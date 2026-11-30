@@ -1,0 +1,227 @@
+// Matchella database design. See docs/ARCHITECTURE.md for the overview.
+// After changing this file run:  npm run db:migrate
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Who a category is for
+enum Audience {
+  WOMEN
+  KIDS
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID // paid and being packed
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+// ─────────────────────────────── Catalogue ───────────────────────────────
+
+/// e.g. Women's pajama sets, Kids' pajama sets (short sets can be added later)
+model Category {
+  id       String    @id @default(cuid())
+  audience Audience
+  slug     String // used in URLs: /products/collections/women/pajama-sets
+  name     String
+  position Int       @default(0)
+  products Product[]
+
+  @@unique([audience, slug])
+}
+
+/// One design, e.g. "Classic Button-Up Set". One price for every size.
+model Product {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  name        String
+  description String
+  price       Int // in KES, the same for every size
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  active      Boolean  @default(true) // false = hidden from the shop
+  position    Int      @default(0) // display order (lower first)
+
+  colours       ProductColour[]
+  variants      ProductVariant[]
+  wishlistItems WishlistItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([categoryId])
+}
+
+/// A colour a design comes in. Each colour has its own photos.
+model ProductColour {
+  id        String           @id @default(cuid())
+  productId String
+  product   Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name      String // e.g. "Sage"
+  hex       String // swatch colour, e.g. "#9CAF88"
+  position  Int              @default(0)
+  images    ProductImage[]
+  variants  ProductVariant[]
+
+  @@unique([productId, name])
+}
+
+model ProductImage {
+  id       String        @id @default(cuid())
+  colourId String
+  colour   ProductColour @relation(fields: [colourId], references: [id], onDelete: Cascade)
+  url      String
+  alt      String?
+  position Int           @default(0)
+}
+
+/// One colour in one size, with its own stock count, e.g. Sage / XL / 3 left.
+model ProductVariant {
+  id         String        @id @default(cuid())
+  productId  String
+  product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colourId   String
+  colour     ProductColour @relation(fields: [colourId], references: [id], onDelete: Cascade)
+  size       String // women: M, L, XL, XXL · kids: 10, 12, 14, 16
+  stock      Int           @default(0)
+  sku        String?       @unique
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([colourId, size])
+  @@index([productId])
+}
+
+// ─────────────────────────────── Shoppers ───────────────────────────────
+
+/// Customer accounts (secure sign-in is added in a later step)
+model Customer {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  firstName    String
+  lastName     String
+  phone        String
+  passwordHash String?
+  role         Role     @default(CUSTOMER)
+  orders       Order[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+/// A bag belongs to a browser ("owner key" cookie), so it works without signing in
+model Cart {
+  id        String     @id @default(cuid())
+  ownerKey  String     @unique
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  id        String         @id @default(cuid())
+  cartId    String
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variantId String
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  quantity  Int
+
+  @@unique([cartId, variantId])
+}
+
+model WishlistItem {
+  id        String   @id @default(cuid())
+  ownerKey  String
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([ownerKey, productId])
+}
+
+// ─────────────────────────────── Orders ───────────────────────────────
+
+model Order {
+  id            String        @id @default(cuid())
+  reference     String        @unique // shown to customers, e.g. MC-482913
+  ownerKey      String // the browser that placed it
+  customerId    String?
+  customer      Customer?     @relation(fields: [customerId], references: [id])
+  email         String?
+  status        OrderStatus   @default(AWAITING_PAYMENT)
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // delivery details
+  firstName String
+  lastName  String
+  phone     String
+  address   String
+  town      String
+  county    String
+
+  // amounts in KES, saved at the time of ordering
+  subtotal    Int
+  deliveryFee Int
+  total       Int
+
+  items     OrderItem[]
+  payments  Payment[]
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@index([ownerKey])
+  @@index([customerId])
+}
+
+/// A copy of what was bought, so later product or price changes don't alter past orders
+model OrderItem {
+  id          String          @id @default(cuid())
+  orderId     String
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variantId   String?
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName String
+  productSlug String
+  colour      String
+  size        String
+  unitPrice   Int
+  quantity    Int
+  imageUrl    String?
+}
+
+/// An M-Pesa payment attempt for an order (connected to Safaricom in a later step)
+model Payment {
+  id                String        @id @default(cuid())
+  orderId           String
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String        @default("MPESA")
+  phone             String
+  amount            Int
+  status            PaymentStatus @default(PENDING)
+  merchantRequestId String?
+  checkoutRequestId String?       @unique
+  mpesaReceipt      String?       @unique
+  resultCode        Int?
+  resultDesc        String?
+  rawCallback       Json?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+}

@@ -75,7 +75,7 @@ function ProductCard({ product }: { product: Product }) {
                         <li
                             key={index}
                             className="h-3.5 w-3.5 rounded-full border border-espresso-900/20"
-                            style={{ backgroundColor: colorHex(color) }}
+                            style={{ backgroundColor: product.swatches?.[color] ?? colorHex(color) }}
                         />
                     ))}
                     {extraColors > 0 && (

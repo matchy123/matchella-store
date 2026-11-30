@@ -1,0 +1,80 @@
+{
+  "_note": "SAMPLE products for development. Real products will be added through the admin page. Stock lists follow the size order: women M, L, XL, XXL; kids 10, 12, 14, 16.",
+  "categories": [
+    { "audience": "WOMEN", "slug": "pajama-sets", "name": "Women's Pajama Sets", "position": 0 },
+    { "audience": "KIDS", "slug": "pajama-sets", "name": "Kids' Pajama Sets", "position": 1 }
+  ],
+  "products": [
+    {
+      "name": "Sage Cotton Button-Up Set", "slug": "sage-cotton-button-up-set", "audience": "WOMEN", "category": "pajama-sets", "price": 3800,
+      "description": "Our signature set in breathable cotton poplin. A relaxed button-up shirt with piped collar and pockets, paired with easy drawstring trousers. Gets softer with every wash.",
+      "colours": [
+        { "name": "Sage", "hex": "#9CAF88", "stock": [6, 8, 4, 2] },
+        { "name": "Cream", "hex": "#F1E9D8", "stock": [5, 5, 3, 0] },
+        { "name": "Blush", "hex": "#E8B4B0", "stock": [4, 6, 2, 1] }
+      ]
+    },
+    {
+      "name": "Kids Dino Print Set", "slug": "kids-dino-print-set", "audience": "KIDS", "category": "pajama-sets", "price": 2200,
+      "description": "Soft cotton jersey with a playful dino print. A comfy fit keeps them cosy all night, and it washes beautifully.",
+      "colours": [
+        { "name": "Butter", "hex": "#FFEDA2", "stock": [7, 6, 4, 3] },
+        { "name": "Sky", "hex": "#A9C8E2", "stock": [5, 5, 2, 0] }
+      ]
+    },
+    {
+      "name": "Gingham Button-Up Set", "slug": "gingham-button-up-set", "audience": "WOMEN", "category": "pajama-sets", "price": 3500,
+      "description": "Fresh cotton gingham in a long-sleeve button-up shirt and relaxed trousers. Light, breezy and endlessly comfortable.",
+      "colours": [
+        { "name": "Butter", "hex": "#FFEDA2", "stock": [5, 7, 4, 2] }
+      ]
+    },
+    {
+      "name": "Cotton Sateen Long-Sleeve Set", "slug": "cotton-sateen-long-sleeve-set", "audience": "WOMEN", "category": "pajama-sets", "price": 4500,
+      "description": "Smooth cotton sateen with a soft sheen that stays cool on warm nights. Notch-collar shirt and wide-leg trousers, as good for lounging as it is for sleeping.",
+      "colours": [
+        { "name": "Lilac", "hex": "#C8B6DB", "stock": [3, 4, 2, 0] },
+        { "name": "Navy", "hex": "#263A5E", "stock": [2, 3, 1, 1] }
+      ]
+    },
+    {
+      "name": "Kids Cloud Cotton Set", "slug": "kids-cloud-cotton-set", "audience": "KIDS", "category": "pajama-sets", "price": 2000,
+      "description": "Dreamy cloud print on soft, breathable cotton. Long sleeves and cuffed trousers for cosy, uninterrupted sleep.",
+      "colours": [
+        { "name": "Sky", "hex": "#A9C8E2", "stock": [6, 6, 5, 3] },
+        { "name": "Blush", "hex": "#E8B4B0", "stock": [4, 5, 3, 2] }
+      ]
+    },
+    {
+      "name": "Piped Cotton Sateen Set", "slug": "piped-cotton-sateen-set", "audience": "WOMEN", "category": "pajama-sets", "price": 4800,
+      "description": "Silky-soft cotton sateen with contrast piping on the collar, cuffs and pockets. A little bit luxe, completely comfortable.",
+      "colours": [
+        { "name": "Espresso", "hex": "#3E2723", "stock": [4, 5, 3, 2] },
+        { "name": "Cream", "hex": "#F1E9D8", "stock": [3, 4, 2, 1] }
+      ]
+    },
+    {
+      "name": "Kids Mini-Me Button-Up Set", "slug": "kids-mini-me-button-up-set", "audience": "KIDS", "category": "pajama-sets", "price": 2400,
+      "description": "A smaller version of our signature button-up set, so mum and the little ones can match. Soft cotton poplin with piping.",
+      "colours": [
+        { "name": "Sage", "hex": "#9CAF88", "stock": [5, 4, 3, 2] }
+      ]
+    },
+    {
+      "name": "Classic Stripe Pajama Set", "slug": "classic-stripe-pajama-set", "audience": "WOMEN", "category": "pajama-sets", "price": 3700,
+      "description": "Timeless stripes on lightweight cotton poplin. A crisp long-sleeve shirt and relaxed trousers that breathe all night long.",
+      "colours": [
+        { "name": "Sky", "hex": "#A9C8E2", "stock": [5, 6, 3, 2] },
+        { "name": "Navy", "hex": "#263A5E", "stock": [0, 0, 0, 0] }
+      ]
+    },
+    {
+      "name": "Lightweight Cotton Button-Up Set", "slug": "lightweight-cotton-button-up-set", "audience": "WOMEN", "category": "pajama-sets", "price": 4200,
+      "description": "Airy, lightweight cotton that is naturally cooling. Relaxed shirt and wide trousers for the warmest nights.",
+      "colours": [
+        { "name": "Cream", "hex": "#F1E9D8", "stock": [4, 4, 2, 1] },
+        { "name": "Sky", "hex": "#A9C8E2", "stock": [3, 3, 2, 0] }
+      ]
+    }
+  ]
+}

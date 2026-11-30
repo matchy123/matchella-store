@@ -1,21 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { cartJson, findProduct, getLines, setLines } from '@/lib/mock/cart';
+import { addToCart } from '@/server/cart';
+import { errorResponse } from '@/server/errors';
+import { visitorId } from '@/server/session';
 
 // POST /api/cart/add  { productId, quantity, size, color }
 export async function POST(req: NextRequest) {
-    const { productId, quantity = 1, size, color } = await req.json();
-    const product = findProduct(productId);
-    if (!product) return NextResponse.json({ message: 'Product not found' }, { status: 404 });
-    if (!size || !color) return NextResponse.json({ message: 'Please choose a size and colour' }, { status: 400 });
-
-    const lines = [...getLines()];
-    const existing = lines.find((l) => l.productId === productId && l.size === size && l.color === color);
-    const wanted = (existing?.quantity ?? 0) + Number(quantity);
-    if (wanted > product.quantity) {
-        return NextResponse.json({ message: `Only ${product.quantity} left in stock` }, { status: 400 });
+    try {
+        const { productId, quantity = 1, size, color } = await req.json();
+        const cart = await addToCart(visitorId(), String(productId), String(color ?? ''), String(size ?? ''), Number(quantity));
+        return NextResponse.json({ message: 'Added to your bag', cart });
+    } catch (err) {
+        return errorResponse(err);
     }
-    if (existing) existing.quantity = wanted;
-    else lines.push({ productId, size, color, quantity: Number(quantity) });
-    setLines(lines);
-    return cartJson('Added to your bag');
 }

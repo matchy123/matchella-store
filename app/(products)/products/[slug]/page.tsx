@@ -20,8 +20,8 @@ import { colorHex } from "@/lib/colors";
 import { siteConfig } from "@/lib/site";
 
 const CATEGORY_LABEL: Record<string, string> = {
-    "pajama-sets": "Long pajama set",
-    "shorts-sets": "Short pajama set",
+    "pajama-sets": "Pajama set",
+    "shorts-sets": "Short pajama set", // for when short sets are added
 };
 
 function Accordion({ title, children, defaultOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
@@ -65,8 +65,8 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
             try {
                 const res = await getProductBySlug(slug);
                 setProduct(res.product);
-                // pre-select the colour when there's only one
-                if (res.product?.colors?.length === 1) setSelectedColor(res.product.colors[0]);
+                // start on the first colour so its photos and sizes show straight away
+                if (res.product?.colors?.length) setSelectedColor(res.product.colors[0]);
             } catch (err: any) {
                 setError(err?.response?.data?.message || err?.message || "Failed to load this product");
             } finally {
@@ -128,12 +128,33 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
 
     const gender = product.gender?.gender ?? "";
     const outOfStock = product.quantity === 0;
-    const lowStock = product.quantity > 0 && product.quantity <= 10;
-    const stock = outOfStock
-        ? { label: "Sold out", cls: "bg-red-50 text-red-700" }
-        : lowStock
-        ? { label: `Only ${product.quantity} left`, cls: "bg-butter-200 text-espresso-900" }
-        : { label: "In stock", cls: "bg-[#E6EFDD] text-[#3F6630]" };
+
+    // Photos and stock for the chosen colour
+    const gallery = (selectedColor && product.colorImages?.[selectedColor]?.length ? product.colorImages[selectedColor] : product.images) ?? [];
+    const stockFor = (size: string) =>
+        product.variants ? product.variants.find((v) => v.color === selectedColor && v.size === size)?.stock ?? 0 : product.quantity;
+    const selectedStock = selectedSize ? stockFor(selectedSize) : null;
+    const colourStock = product.variants
+        ? product.variants.filter((v) => v.color === selectedColor).reduce((sum, v) => sum + v.stock, 0)
+        : product.quantity;
+    const shownStock = selectedStock ?? colourStock;
+    const stock =
+        outOfStock || shownStock === 0
+            ? { label: selectedSize ? `Size ${selectedSize} sold out` : "Sold out", cls: "bg-red-50 text-red-700" }
+            : selectedStock !== null && selectedStock <= 3
+            ? { label: `Only ${selectedStock} left`, cls: "bg-butter-200 text-espresso-900" }
+            : { label: "In stock", cls: "bg-[#E6EFDD] text-[#3F6630]" };
+    const cannotAdd = outOfStock || selectedStock === 0 || colourStock === 0;
+
+    function chooseColor(color: string) {
+        setSelectedColor(color);
+        setActiveImage(0);
+        // keep the size only if it's in stock in the new colour
+        if (selectedSize && product?.variants && !product.variants.find((v) => v.color === color && v.size === selectedSize && v.stock > 0)) {
+            setSelectedSize("");
+        }
+        setSelectedQuantity(1);
+    }
 
     const optionBase = "inline-flex h-10 items-center justify-center rounded-full border px-4 text-xs font-medium transition-colors";
 
@@ -158,8 +179,8 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                             className="relative block aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-3xl bg-oat-100"
                         >
                             <Image
-                                src={product.images[activeImage] ?? product.images[0]}
-                                alt={product.name}
+                                src={gallery[activeImage] ?? gallery[0]}
+                                alt={selectedColor ? `${product.name} in ${selectedColor}` : product.name}
                                 fill
                                 priority
                                 sizes="(min-width: 1024px) 50vw, 100vw"
@@ -167,9 +188,9 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                             />
                         </button>
 
-                        {product.images.length > 1 && (
+                        {gallery.length > 1 && (
                             <div className="mt-3 flex gap-3 lg:mt-0 lg:w-20 lg:shrink-0 lg:flex-col">
-                                {product.images.map((img, index) => (
+                                {gallery.map((img, index) => (
                                     <button
                                         key={index}
                                         onMouseEnter={() => setActiveImage(index)}
@@ -204,14 +225,14 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                                 {product.colors.map((color) => (
                                     <button
                                         key={color}
-                                        onClick={() => setSelectedColor((c) => (c === color ? "" : color))}
+                                        onClick={() => chooseColor(color)}
                                         aria-label={color}
                                         aria-pressed={selectedColor === color}
                                         title={color}
                                         className={`h-9 w-9 rounded-full border border-espresso-900/15 transition ${
                                             selectedColor === color ? "ring-2 ring-espresso-900 ring-offset-2 ring-offset-cream" : "hover:scale-105"
                                         }`}
-                                        style={{ backgroundColor: colorHex(color) }}
+                                        style={{ backgroundColor: product.swatches?.[color] ?? colorHex(color) }}
                                     />
                                 ))}
                             </div>
@@ -226,20 +247,30 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                                 </Link>
                             </div>
                             <div className="mt-3 flex flex-wrap gap-2">
-                                {product.sizes.map((size) => (
-                                    <button
-                                        key={size}
-                                        onClick={() => setSelectedSize((s) => (s === size ? "" : size))}
-                                        aria-pressed={selectedSize === size}
-                                        className={`${optionBase} min-w-[3.25rem] ${
-                                            selectedSize === size
-                                                ? "border-espresso-900 bg-espresso-900 text-cream"
-                                                : "border-espresso-900/20 text-espresso-900 hover:border-espresso-900"
-                                        }`}
-                                    >
-                                        {size}
-                                    </button>
-                                ))}
+                                {product.sizes.map((size) => {
+                                    const soldOut = stockFor(size) === 0;
+                                    return (
+                                        <button
+                                            key={size}
+                                            onClick={() => {
+                                                setSelectedSize((s) => (s === size ? "" : size));
+                                                setSelectedQuantity(1);
+                                            }}
+                                            disabled={soldOut}
+                                            aria-pressed={selectedSize === size}
+                                            aria-label={soldOut ? `Size ${size}, sold out` : `Size ${size}`}
+                                            className={`${optionBase} min-w-[3.25rem] ${
+                                                soldOut
+                                                    ? "cursor-not-allowed border-espresso-900/10 text-espresso-900/30 line-through"
+                                                    : selectedSize === size
+                                                    ? "border-espresso-900 bg-espresso-900 text-cream"
+                                                    : "border-espresso-900/20 text-espresso-900 hover:border-espresso-900"
+                                            }`}
+                                        >
+                                            {size}
+                                        </button>
+                                    );
+                                })}
                             </div>
                         </div>
 
@@ -256,18 +287,18 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                                 </button>
                                 <span className="w-6 text-center text-sm font-bold text-espresso-900">{selectedQuantity}</span>
                                 <button
-                                    onClick={() => setSelectedQuantity((q) => Math.min(product.quantity, q + 1))}
-                                    disabled={selectedQuantity >= product.quantity}
+                                    onClick={() => setSelectedQuantity((q) => Math.min(selectedStock ?? 1, q + 1))}
+                                    disabled={selectedStock === null || selectedQuantity >= selectedStock}
                                     className="flex h-full w-11 items-center justify-center text-espresso-900 disabled:text-espresso-900/30"
                                     aria-label="Increase quantity"
                                 >
                                     <Plus className="h-3.5 w-3.5" />
                                 </button>
                             </div>
-                            <button onClick={handleAddToCart} disabled={outOfStock || loading} className="btn btn-dark h-12 flex-1">
+                            <button onClick={handleAddToCart} disabled={cannotAdd || loading} className="btn btn-dark h-12 flex-1">
                                 {loading ? (
                                     <Loader />
-                                ) : outOfStock ? (
+                                ) : cannotAdd ? (
                                     "Sold out"
                                 ) : (
                                     <>Add to bag<span className="hidden sm:inline">&nbsp;· {formatKES(product.price * selectedQuantity)}</span></>
@@ -330,7 +361,7 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                         <X className="h-6 w-6" />
                     </button>
                     <div className="relative h-[88vh] w-full max-w-3xl" onClick={(e) => e.stopPropagation()}>
-                        <Image src={product.images[activeImage] ?? product.images[0]} alt={product.name} fill sizes="90vw" className="object-contain" />
+                        <Image src={gallery[activeImage] ?? gallery[0]} alt={product.name} fill sizes="90vw" className="object-contain" />
                     </div>
                 </div>
             )}

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { hashPassword, signInAs, users } from '@/lib/mock/session';
+import { hashPassword, signInAs, users } from '@/server/session';
 
 // POST /api/auth/signup  (DEMO: in-memory accounts)
 export async function POST(req: NextRequest) {

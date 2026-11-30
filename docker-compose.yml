@@ -1,0 +1,23 @@
+# Local development database (PostgreSQL 16). Production uses Neon.
+# Start:  npm run db:up      Stop:  npm run db:down
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: matchella-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: matchella
+      POSTGRES_PASSWORD: matchella_local_dev
+      POSTGRES_DB: matchella
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - matchella-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matchella -d matchella"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  matchella-db-data:

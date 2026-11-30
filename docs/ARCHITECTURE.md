@@ -73,11 +73,12 @@ query), never from the browser.
 Daraja requirements: a Safaricom **Paybill or Till** number, a Daraja developer account, and
 Go-Live approval (business documents). Development uses the Daraja sandbox in the meantime.
 
-## Data model (first version)
+## Data model
 
-`User`, `Address`, `Category`, `Product`, `ProductVariant` (size, colour, stock, price),
-`ProductImage`, `Cart` / `CartItem`, `Order` / `OrderItem`, `Payment` (M-Pesa receipt, phone,
-amount, status), `DeliveryZone` (Nairobi CBD, Nairobi environs, other counties — fee per zone).
+See `prisma/schema.prisma` (commented). In short: `Category` → `Product` (one price) →
+`ProductColour` (with its own `ProductImage`s) → `ProductVariant` (one per size, with stock).
+Also `Customer`, `Cart`/`CartItem` and `WishlistItem` (per browser), `Order`/`OrderItem` (a copy of
+what was bought, at the price paid), and `Payment` (M-Pesa details). Delivery fees live in `lib/site.ts`.
 
 ## Kenya specifics
 
@@ -102,13 +103,26 @@ handlers with real ones behind the *same* endpoints, so the frontend doesn't nee
    - ✅ Shop listing, product page, cart and checkout restyled; mock cart API (`lib/mock/cart.ts`);
      demo M-Pesa prompt at checkout.
    - ✅ Wishlist, sign-in/register, My account, orders list and order details, on demo
-     in-memory sessions (`lib/mock/session.ts`). Demo checkout now creates an order.
+     in-memory sessions (now `server/session.ts`). Demo checkout now creates an order.
    - ✅ 404 page, FAQ, restyled search, mobile polish, SEO (page titles, share image, sitemap,
      robots). Removed the template's unused Paystack verify page.
 
 ### Phase B: Backend
-4. **Database + products**: Prisma schema, Neon, seed data; swap the mock product routes.
-5. **Auth + cart + orders**: Auth.js and real cart/order APIs.
-6. **Checkout with M-Pesa**: Daraja STK Push, callback, status query, order creation.
-7. **Admin dashboard**: products, photos (Cloudinary), stock, order status.
-8. **Launch**: domain, analytics, email/SMS notifications.
+Order changed so the owner can enter real products early (admin comes right after the database).
+
+4. ✅ **Database**: PostgreSQL 16 in Docker for development (`docker-compose.yml`), Prisma schema
+   (`prisma/schema.prisma`), sample products in the real size range (`prisma/seed-data.json`).
+   Products, bag, wishlist and orders now read and write the database (`server/*`).
+   Demo checkout creates a PAID order and reduces stock in one transaction.
+5. **Admin page**: add and edit products, colours, photos (Cloudinary) and stock; manage order status.
+   Protected by an admin password at first.
+6. **Customer accounts**: Auth.js, replacing the demo in-memory sign-in (`server/session.ts`).
+7. **Checkout with M-Pesa**: Daraja STK Push, callback, status query. Orders start as
+   AWAITING_PAYMENT, and stock is reduced only when Safaricom confirms payment.
+8. **Launch**: Neon database, Vercel hosting, Cloudflare for the domain, analytics, email/SMS notifications.
+
+### Catalogue rules (from the owner)
+- Long pajama sets only for now (short sets may be added later as a new category).
+- Sizes: women M, L, XL, XXL · kids 10, 12, 14, 16 (`lib/sizes.json`).
+- One price per set (the same in every size). Always sold as a set.
+- Stock is held and tracked per colour × size. Each colour has its own photos.

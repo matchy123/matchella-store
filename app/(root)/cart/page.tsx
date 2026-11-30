@@ -94,7 +94,8 @@ function CartPage() {
   }
 
   const isEmpty = cart.items.length === 0;
-  const isAnyOutOfStock = cart.items.some((item) => Number(item.product.quantity) === 0);
+  const stockOf = (item: CartItem) => item.stock ?? Number(item.product.quantity);
+  const isAnyOutOfStock = cart.items.some((item) => stockOf(item) < item.quantity);
   const itemCount = cart.items.reduce((n, i) => n + i.quantity, 0);
   const toFreeDelivery = siteConfig.freeDeliveryThreshold - cart.subtotal;
   const freeProgress = Math.min(100, (cart.subtotal / siteConfig.freeDeliveryThreshold) * 100);
@@ -134,7 +135,7 @@ function CartPage() {
                 {cart.items.map((item, index) => {
                   const id = `${item.product._id}-${item.size}-${item.color}`;
                   const isLoading = loadingItemId === id;
-                  const outOfStock = Number(item.product.quantity) === 0;
+                  const outOfStock = stockOf(item) === 0;
                   return (
                     <li key={index} className={`flex gap-4 py-6 sm:gap-6 ${isLoading ? "opacity-60" : ""}`}>
                       <Link href={`/products/${item.product.slug}`} className="relative aspect-[4/5] w-24 shrink-0 overflow-hidden rounded-2xl bg-oat-100 sm:w-28">
@@ -175,7 +176,7 @@ function CartPage() {
                             <button
                               className="flex h-full w-9 items-center justify-center text-espresso-900 disabled:text-espresso-900/30"
                               onClick={() => handleQuantity(item.product._id, item.size, item.color, item.quantity + 1)}
-                              disabled={item.quantity >= Number(item.product.quantity) || isLoading}
+                              disabled={item.quantity >= stockOf(item) || isLoading}
                               aria-label="Increase quantity"
                             >
                               <Plus className="h-3 w-3" />

@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { findProductBySlug } from '@/lib/mock/products';
+import { findProductBySlug } from '@/server/catalog';
 import { formatKES } from '@/lib/format';
 
 // Title, description and share image for each product page
-// TODO (backend phase): look the product up in the database instead of the sample catalogue
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-    const product = findProductBySlug(params.slug);
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+    const product = await findProductBySlug(params.slug);
     if (!product) return { title: 'Product not found' };
     const description = `${product.description} ${formatKES(product.price)}. Delivered across Kenya.`;
     // Share previews need a JPG/PNG photo; fall back to the brand image while products use SVG placeholders

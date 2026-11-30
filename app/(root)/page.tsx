@@ -24,9 +24,9 @@ export default function Home() {
         title="Shop by"
         accent="category."
         cards={[
-          { label: "Long Sets", href: "/products/collections/women/pajama-sets", image: "/images/products/sage-cotton-button-up-set-1.svg" },
-          { label: "Short Sets", href: "/products/collections/women/shorts-sets", image: "/images/products/gingham-shorts-set-1.svg" },
-          { label: "Kids", href: "/products/collections/kids", image: "/images/products/kids-dino-print-set-1.svg" },
+          { label: "Women", href: "/products/collections/women", image: "/images/products/sage-cotton-button-up-set-sage-1.svg" },
+          { label: "Kids", href: "/products/collections/kids", image: "/images/products/kids-dino-print-set-butter-1.svg" },
+          { label: "Shop all", href: "/products", image: "/images/products/cotton-sateen-long-sleeve-set-lilac-1.svg" },
         ]}
       />
 

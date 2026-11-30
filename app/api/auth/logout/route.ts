@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { signOut } from '@/lib/mock/session';
+import { signOut } from '@/server/session';
 
 // POST /api/auth/logout
 export function POST() {

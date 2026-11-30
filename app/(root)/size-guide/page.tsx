@@ -5,17 +5,16 @@ export const metadata: Metadata = { title: 'Size Guide' };
 
 // CONFIRM: replace with Matchella's own garment measurements
 const women = [
-    { size: 'XS', bust: '78–82', waist: '60–64', hip: '86–90' },
-    { size: 'S', bust: '83–87', waist: '65–69', hip: '91–95' },
     { size: 'M', bust: '88–92', waist: '70–74', hip: '96–100' },
     { size: 'L', bust: '93–99', waist: '75–81', hip: '101–107' },
     { size: 'XL', bust: '100–106', waist: '82–88', hip: '108–114' },
+    { size: 'XXL', bust: '107–113', waist: '89–95', hip: '115–121' },
 ];
 const kids = [
-    { size: '2–3Y', height: '92–98', chest: '52–54' },
-    { size: '4–5Y', height: '104–110', chest: '55–58' },
-    { size: '6–7Y', height: '116–122', chest: '59–62' },
-    { size: '8–9Y', height: '128–134', chest: '63–67' },
+    { size: '10', height: '134–140', chest: '66–70' },
+    { size: '12', height: '146–152', chest: '72–76' },
+    { size: '14', height: '158–164', chest: '78–82' },
+    { size: '16', height: '164–170', chest: '84–88' },
 ];
 
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
@@ -47,8 +46,8 @@ export default function SizeGuidePage() {
                 <Table head={['Size', 'Bust (cm)', 'Waist (cm)', 'Hip (cm)']} rows={women.map((w) => [w.size, w.bust, w.waist, w.hip])} />
             </InfoSection>
             <InfoSection title="Kids">
-                <Table head={['Age', 'Height (cm)', 'Chest (cm)']} rows={kids.map((k) => [k.size, k.height, k.chest])} />
-                <p>Kids&apos; sets are designed to fit snugly for comfort and safety while sleeping.</p>
+                <Table head={['Size', 'Height (cm)', 'Chest (cm)']} rows={kids.map((k) => [k.size, k.height, k.chest])} />
+                <p>Kids&apos; sets come in sizes 10, 12, 14 and 16.</p>
             </InfoSection>
             <InfoSection title="How to measure">
                 <ul>

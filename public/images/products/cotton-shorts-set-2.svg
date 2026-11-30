@@ -1,5 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" width="600" height="800">
-<rect width="300" height="400" fill="#EFE7DA"/>
-<g transform="translate(150 200) scale(0.92) translate(-150 -200)"><path d="M100 70 L130 60 Q150 78 170 60 L200 70 L228 100 L208 116 L196 104 L196 200 L104 200 L104 104 L92 116 L72 100 Z" fill="#9CAF88" stroke="#758366" stroke-width="3" stroke-linejoin="round"/><path d="M106 206 L194 206 L202 276 L158 276 L150 246 L142 276 L98 276 Z" fill="#9CAF88" stroke="#758366" stroke-width="3" stroke-linejoin="round"/></g>
-<text x="150" y="380" text-anchor="middle" font-family="Georgia, serif" font-size="11" letter-spacing="3" fill="#9E8D83">MATCHELLA · SAMPLE</text>
-</svg>

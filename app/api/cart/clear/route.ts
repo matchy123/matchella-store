@@ -1,7 +1,13 @@
-import { cartJson, setLines } from '@/lib/mock/cart';
+import { NextResponse } from 'next/server';
+import { clearCart } from '@/server/cart';
+import { errorResponse } from '@/server/errors';
+import { visitorId } from '@/server/session';
 
 // DELETE /api/cart/clear
-export function DELETE() {
-    setLines([]);
-    return cartJson('Your bag is empty');
+export async function DELETE() {
+    try {
+        return NextResponse.json({ message: 'Your bag is empty', cart: await clearCart(visitorId()) });
+    } catch (err) {
+        return errorResponse(err);
+    }
 }

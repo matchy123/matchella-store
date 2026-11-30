@@ -46,8 +46,8 @@ export default function FaqPage() {
                 <Q q="How do your pajamas fit?">
                     Our sets have a relaxed, comfortable fit. If you&apos;re between sizes, choose the bigger one for a looser feel. Check our <Link href="/size-guide" className={link}>size guide</Link>.
                 </Q>
-                <Q q="What sizes do you have for kids?">
-                    Kids&apos; sets come in ages 2–3, 4–5, 6–7 and 8–9 years, with a snug fit for comfort while sleeping.
+                <Q q="What sizes do you have?">
+                    Women&apos;s sets come in sizes M, L, XL and XXL. Kids&apos; sets come in sizes 10, 12, 14 and 16.
                 </Q>
             </InfoSection>
 

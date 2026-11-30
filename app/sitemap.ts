@@ -1,15 +1,17 @@
 import type { MetadataRoute } from 'next';
 import { siteConfig } from '@/lib/site';
-import { products } from '@/lib/mock/products';
+import { listActiveProductSlugs } from '@/server/catalog';
 
-// TODO (backend phase): read products from the database instead of the sample catalogue
-export default function sitemap(): MetadataRoute.Sitemap {
+// Built on request so new products appear straight away
+export const dynamic = 'force-dynamic';
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const base = siteConfig.url;
-    const pages = ['', '/products', '/products/collections/women', '/products/collections/women/pajama-sets',
-        '/products/collections/women/shorts-sets', '/products/collections/kids', '/about', '/contact',
+    const pages = ['', '/products', '/products/collections/women', '/products/collections/kids', '/about', '/contact',
         '/delivery', '/exchanges', '/size-guide', '/faq', '/terms'];
+    const products = await listActiveProductSlugs();
     return [
         ...pages.map((p) => ({ url: `${base}${p}`, changeFrequency: 'weekly' as const, priority: p === '' ? 1 : 0.7 })),
-        ...products.map((p) => ({ url: `${base}/products/${p.slug}`, changeFrequency: 'weekly' as const, priority: 0.8 })),
+        ...products.map((p) => ({ url: `${base}/products/${p.slug}`, lastModified: p.updatedAt, changeFrequency: 'weekly' as const, priority: 0.8 })),
     ];
 }
