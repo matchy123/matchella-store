@@ -45,6 +45,11 @@ export async function startCustomerSession(customerId: string) {
     await prisma.session.deleteMany({ where: { customerId, expiresAt: { lt: new Date() } } });
 }
 
+// Signs the customer out everywhere (used after a password reset)
+export async function endAllSessions(customerId: string) {
+    await prisma.session.deleteMany({ where: { customerId } });
+}
+
 export async function endCustomerSession() {
     const token = cookies().get(SESSION)?.value;
     if (token) await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } });

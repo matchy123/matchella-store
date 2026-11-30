@@ -43,3 +43,11 @@ orders from *To ship* to *Shipped* and *Delivered* (or cancel them, which puts t
 
 Product photos upload to **Cloudinary** once `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and
 `CLOUDINARY_API_SECRET` are set in `.env`. Without them (development only) photos are saved in `public/uploads/`.
+
+## Sign-in extras
+
+- **Email codes** (confirm email, forgot password) are sent with **ZeptoMail** (`ZEPTOMAIL_API_KEY`) or **Resend** (`RESEND_API_KEY`),
+  plus `EMAIL_FROM`, ideally from a subdomain such as `noreply@auth.matchella.co.ke`.
+  In development without them, the code is printed in the terminal running `npm run dev`.
+- **Continue with Google** appears once `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. In Google Cloud the
+  authorised redirect URI must be `<NEXT_PUBLIC_SITE_URL>/api/auth/google/callback`.

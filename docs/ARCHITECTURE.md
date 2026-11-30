@@ -121,8 +121,11 @@ Order changed so the owner can enter real products early (admin comes right afte
 6. ✅ **Customer accounts**: email + password stored in the database (scrypt hashes), 30-day sessions
    (random token in an httpOnly cookie, only its hash stored), limit of 5 wrong passwords per 15 min.
    Bag and wishlist follow the account; guest bag, wishlist and orders are merged in on sign-in.
-   Built directly instead of Auth.js (no social login needed yet; Google sign-in can be added later).
-   Still to add: password reset by email (needs an email service, planned for launch).
+   Built directly instead of Auth.js. Also: 6-digit email code to confirm the email after sign-up,
+   forgot/reset password by email code (signs out other devices), and Continue with Google
+   (OAuth 2.0 + PKCE; links to an existing account with the same confirmed email).
+   Emails go through ZeptoMail or Resend (whichever key is set; see `server/email.ts`); in development,
+   codes are printed to the server log. Codes expire after 10 minutes.
 7. **Checkout with M-Pesa**: Daraja STK Push, callback, status query. Orders start as
    AWAITING_PAYMENT, and stock is reduced only when Safaricom confirms payment.
 8. **Launch**: Neon database, Vercel hosting, Cloudflare for the domain, analytics, email/SMS notifications.

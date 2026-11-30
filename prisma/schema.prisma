@@ -115,17 +115,40 @@ model ProductVariant {
 
 /// Customer accounts (secure sign-in is added in a later step)
 model Customer {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  firstName    String
-  lastName     String
-  phone        String
-  passwordHash String?
-  role         Role      @default(CUSTOMER)
-  orders       Order[]
-  sessions     Session[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id              String             @id @default(cuid())
+  email           String             @unique
+  emailVerifiedAt DateTime? // set once the customer enters the emailed code (or signs in with Google)
+  firstName       String
+  lastName        String
+  phone           String? // not provided by Google sign-in; asked for at checkout
+  passwordHash    String? // empty for Google-only accounts
+  googleId        String?            @unique
+  role            Role               @default(CUSTOMER)
+  orders          Order[]
+  sessions        Session[]
+  codes           VerificationCode[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+enum CodePurpose {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
+/// 6-digit codes sent by email. Only a hash of the code is stored.
+model VerificationCode {
+  id         String      @id @default(cuid())
+  customerId String
+  customer   Customer    @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  purpose    CodePurpose
+  codeHash   String
+  attempts   Int         @default(0)
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime    @default(now())
+
+  @@index([customerId, purpose])
 }
 
 /// A signed-in browser. The cookie holds a random token; only its hash is stored here.

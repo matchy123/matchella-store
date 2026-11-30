@@ -16,7 +16,7 @@ import useWishlistStore from "@/store/favoriteProductStore";
 import { formatKES } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
 
-type Profile = { firstname: string; lastname: string; email: string; phoneNumber: string };
+type Profile = { firstname: string; lastname: string; email: string; phoneNumber: string; emailVerified: boolean; googleLinked: boolean };
 
 export default function AccountPage() {
     const router = useRouter();
@@ -115,10 +115,17 @@ export default function AccountPage() {
                             <div>
                                 <dt className="text-xs text-espresso-600">Email</dt>
                                 <dd className="mt-0.5 break-all font-bold text-espresso-900">{user.email}</dd>
+                                <dd className="mt-1 text-xs">
+                                    {user.emailVerified ? (
+                                        <span className="text-[#3F6630]">✓ Confirmed{user.googleLinked ? " · Google linked" : ""}</span>
+                                    ) : (
+                                        <Link href="/verify-email" className="font-bold text-red-700 underline underline-offset-4">Not confirmed: confirm now</Link>
+                                    )}
+                                </dd>
                             </div>
                             <div>
                                 <dt className="text-xs text-espresso-600">Phone</dt>
-                                <dd className="mt-0.5 font-bold text-espresso-900">{user.phoneNumber}</dd>
+                                <dd className="mt-0.5 font-bold text-espresso-900">{user.phoneNumber || <span className="font-normal text-espresso-600">Not added yet (asked at checkout)</span>}</dd>
                             </div>
                         </dl>
                         <button onClick={handleSignOut} className="btn btn-outline mt-6 w-full">Sign out</button>

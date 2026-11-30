@@ -64,19 +64,25 @@ export default function Navbar() {
         useWishlistStore.getState().load();
     }, [firstname]);
 
+    // Who is signed in: show the remembered name straight away, then confirm with the server
+    // (this also picks up sign-ins that happened elsewhere, e.g. coming back from Google)
     useEffect(() => {
         const storedFirstname = localStorage.getItem('firstname');
-        if (storedFirstname) {
-            setFirstname(storedFirstname);
-            // Check the session is still valid; otherwise show the signed-out state
-            getMe().catch((err) => {
+        if (storedFirstname) setFirstname(storedFirstname);
+        getMe()
+            .then(({ user }) => {
+                localStorage.setItem('firstname', user.firstname);
+                setFirstname(user.firstname);
+            })
+            .catch((err) => {
                 if (err?.response?.status === 401) {
                     localStorage.removeItem('firstname');
                     setFirstname('');
                 }
             });
-        }
+    }, [setFirstname]);
 
+    useEffect(() => {
         async function fetchCart() {
             try {
                 const res = await getCart();
