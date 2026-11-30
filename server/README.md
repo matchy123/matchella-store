@@ -5,11 +5,13 @@ Everything that talks to the database or handles private data lives here.
 - `db.ts`: the database connection (Prisma)
 - `catalog.ts`: products, filters, search
 - `cart.ts`, `wishlist.ts`: bag and saved items (per browser)
-- `orders.ts`: placing and reading orders
+- `orders.ts`: creating orders (items held 5 minutes while paying), releasing unpaid holds, reading orders
+- `mpesa.ts`: Safaricom Daraja calls (token, STK Push, STK Query only; never C2B Register URL). Simulated in development when keys are empty
+- `payments.ts`: checkout payment flow: send prompt, retry, callback, status checks, admin test payments
 - `session.ts`: browser id cookie, signed-in customer, whose bag/wishlist to use (`ownerKey`)
 - `accounts.ts`: sign-up, sign-in, merging guest data into the account
 - `passwords.ts`: password hashing (scrypt) · `rate-limit.ts`: limit on wrong passwords and codes
-- `verification.ts`, `email.ts`: 6-digit email codes (confirm email, reset password) sent via Resend
+- `verification.ts`, `email.ts`: 6-digit email codes (confirm email, reset password) sent via ZeptoMail or Resend
 - `google.ts`: Continue with Google (OAuth with PKCE + state) · `request.ts`: visitor network address
 - `errors.ts`: safe error messages for shoppers
 - `admin-auth.ts`: admin password check and signed 12-hour session cookie

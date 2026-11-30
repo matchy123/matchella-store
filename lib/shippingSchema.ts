@@ -21,6 +21,10 @@ export const shippingFormSchema = z.object({
         .regex(/^[a-zA-Z\s'-]+$/, { message: "Select your county" }),
     address: z.string()
         .regex(/^[a-zA-Z0-9\s,.\-\/#']+$/, { message: "Address contains unsupported characters" }),
+    // the M-Pesa number to pay with (can be different from the delivery phone)
+    payphone: z.string()
+        .transform((v) => v.replace(/\s+/g, ""))
+        .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: "Enter the M-Pesa number to pay with, e.g. 0712 345 678" })),
     postalCode: z.string()
         .regex(/^\d{0,5}$/, { message: "Postal code is up to 5 digits" })
         .optional(),

@@ -23,7 +23,7 @@ export default function TermsPage() {
             </InfoSection>
             <InfoSection title="Delivery">
                 <p>
-                    Delivery fees and times are listed on our <Link href="/delivery" className="font-bold text-espresso-900 underline underline-offset-4">Delivery &amp; Fees</Link> page.
+                    Delivery costs are confirmed with you after you order and paid separately. Typical delivery times are listed on our <Link href="/delivery" className="font-bold text-espresso-900 underline underline-offset-4">Delivery &amp; Fees</Link> page.
                     Delivery times are estimates and may vary during busy periods.
                 </p>
             </InfoSection>

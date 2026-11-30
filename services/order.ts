@@ -11,11 +11,6 @@ export const getOrderDetails = async (orderId:string) => {
     return response.data;
 };
 
-// PLACE AN ORDER from the current bag (demo checkout; the backend phase adds real M-Pesa confirmation)
-export const placeOrder = async (shippingAddress: ShippingAddress) => {
-    const response = await axiosInstance.post('/orders', { shippingAddress });
-    return response.data;
-};
 
 // CURRENT USER PROFILE
 export const getMe = async () => {

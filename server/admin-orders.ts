@@ -3,6 +3,7 @@ import 'server-only';
 import type { OrderStatus } from '@prisma/client';
 import { prisma } from './db';
 import { StoreError } from './errors';
+import { releaseExpiredHolds, releaseHold } from './orders';
 
 const NEXT: Record<OrderStatus, OrderStatus[]> = {
     AWAITING_PAYMENT: ['CANCELLED'],
@@ -13,6 +14,7 @@ const NEXT: Record<OrderStatus, OrderStatus[]> = {
 };
 
 export async function listAdminOrders(status?: string) {
+    await releaseExpiredHolds();
     const valid = status && status in NEXT ? (status as OrderStatus) : undefined;
     const rows = await prisma.order.findMany({
         where: valid ? { status: valid } : undefined,
@@ -50,6 +52,12 @@ export async function setOrderStatus(reference: string, status: OrderStatus) {
     if (!order) throw new StoreError('Order not found', 404);
     if (!NEXT[order.status].includes(status)) throw new StoreError(`An order that is ${order.status.toLowerCase()} can't be marked ${status.toLowerCase()}`);
 
+    // Cancelling an unpaid order releases the items it was holding
+    if (status === 'CANCELLED' && order.status === 'AWAITING_PAYMENT') {
+        await releaseHold(order.id, 'Cancelled by the shop before payment.');
+        return getAdminOrder(reference);
+    }
+
     await prisma.$transaction(async (tx) => {
         // Cancelling a paid order that hasn't shipped puts the items back in stock
         if (status === 'CANCELLED' && order.status === 'PAID') {
@@ -62,7 +70,25 @@ export async function setOrderStatus(reference: string, status: OrderStatus) {
     return getAdminOrder(reference);
 }
 
+/** Record the delivery cost agreed with the customer, and whether they have paid it into the till. */
+export async function updateDelivery(reference: string, input: { deliveryFee?: unknown; deliveryPaid?: unknown }) {
+    const data: { deliveryFee?: number | null; deliveryPaid?: boolean } = {};
+    if (input.deliveryFee !== undefined) {
+        if (input.deliveryFee === null || input.deliveryFee === '') data.deliveryFee = null;
+        else {
+            const fee = Math.round(Number(input.deliveryFee));
+            if (!Number.isInteger(fee) || fee < 0 || fee > 100_000) throw new StoreError('Enter the delivery cost in KES');
+            data.deliveryFee = fee;
+        }
+    }
+    if (input.deliveryPaid !== undefined) data.deliveryPaid = Boolean(input.deliveryPaid);
+    const updated = await prisma.order.updateMany({ where: { reference }, data });
+    if (updated.count === 0) throw new StoreError('Order not found', 404);
+    return getAdminOrder(reference);
+}
+
 export async function adminStats() {
+    await releaseExpiredHolds();
     const [toShip, awaiting, products, hidden, lowStock] = await Promise.all([
         prisma.order.count({ where: { status: 'PAID' } }),
         prisma.order.count({ where: { status: 'AWAITING_PAYMENT' } }),

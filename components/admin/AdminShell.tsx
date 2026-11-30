@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Package, ShoppingBag, ExternalLink, LogOut } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingBag, ExternalLink, LogOut, Smartphone } from 'lucide-react';
 import Logo from '@/components/shared/Logo';
 import { adminFetch } from '@/lib/adminApi';
 
@@ -10,6 +10,7 @@ const NAV = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/admin/products', label: 'Products', icon: Package },
     { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+    { href: '/admin/payments', label: 'Payments', icon: Smartphone },
 ];
 
 export default function AdminShell({ children }: { children: React.ReactNode }) {

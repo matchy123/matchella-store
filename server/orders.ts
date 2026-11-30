@@ -1,11 +1,13 @@
 import 'server-only';
-// Orders: created from the bag at checkout, read on the account pages.
+// Orders: created from the bag at checkout (items held while the customer pays), read on the account pages.
 import { Prisma } from '@prisma/client';
-import type { Order as OrderRow, OrderItem, OrderStatus, PaymentStatus } from '@prisma/client';
+import type { Order as OrderRow, OrderItem, OrderStatus, Payment, PaymentStatus } from '@prisma/client';
 import { prisma } from '@/server/db';
 import { deliveryFeeFor } from '@/lib/delivery';
 import { KENYAN_COUNTIES } from '@/constants/states';
 import { StoreError } from './errors';
+
+export const HOLD_MINUTES = 5;
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
     AWAITING_PAYMENT: 'Awaiting payment',
@@ -16,8 +18,9 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 const PAYMENT_LABEL: Record<PaymentStatus, string> = { PENDING: 'Pending', PAID: 'Paid', FAILED: 'Failed' };
 
-// Shape the account pages already use
-function toOrderDTO(o: OrderRow & { items: OrderItem[] }) {
+// Shape the account pages use
+export function toOrderDTO(o: OrderRow & { items: OrderItem[]; payments?: Payment[] }) {
+    const paid = o.payments?.find((p) => p.status === 'PAID');
     return {
         _id: o.reference,
         paymentReference: o.reference,
@@ -38,10 +41,13 @@ function toOrderDTO(o: OrderRow & { items: OrderItem[] }) {
             state: o.county,
             country: 'Kenya',
         },
+        subtotal: o.subtotal,
+        deliveryFee: o.deliveryFee, // null = to be confirmed
+        deliveryPaid: o.deliveryPaid,
         totalAmount: o.total,
         paymentStatus: PAYMENT_LABEL[o.paymentStatus],
         orderStatus: STATUS_LABEL[o.status],
-        paymentId: { paymentMethod: 'M-Pesa' },
+        paymentId: { paymentMethod: 'M-Pesa', receipt: paid?.mpesaReceipt ?? null },
         createdAt: o.createdAt.toISOString(),
         updatedAt: o.updatedAt.toISOString(),
     } as unknown as Order;
@@ -56,7 +62,7 @@ export type ShippingInput = {
     state: string; // county
 };
 
-function validateShipping(s: Partial<ShippingInput> | undefined): ShippingInput {
+export function validateShipping(s: Partial<ShippingInput> | undefined): ShippingInput {
     const fields: (keyof ShippingInput)[] = ['firstName', 'lastName', 'phoneNumber', 'address', 'city', 'state'];
     for (const f of fields) {
         if (!s?.[f] || typeof s[f] !== 'string' || !s[f]!.trim()) throw new StoreError('Please complete your delivery details');
@@ -67,18 +73,46 @@ function validateShipping(s: Partial<ShippingInput> | undefined): ShippingInput 
 
 const newReference = () => `MC-${Math.floor(100000 + Math.random() * 900000)}`;
 
+/** Puts held items back into stock and cancels the order (only if it is still awaiting payment). */
+export async function releaseHold(orderId: string, note?: string) {
+    await prisma.$transaction(async (tx) => {
+        const claimed = await tx.order.updateMany({
+            where: { id: orderId, status: 'AWAITING_PAYMENT' },
+            data: { status: 'CANCELLED', reservedUntil: null, ...(note ? { adminNote: note } : {}) },
+        });
+        if (claimed.count === 0) return; // already paid or released
+        const items = await tx.orderItem.findMany({ where: { orderId } });
+        for (const item of items) {
+            if (item.variantId) await tx.productVariant.updateMany({ where: { id: item.variantId }, data: { stock: { increment: item.quantity } } });
+        }
+    });
+}
+
+/** Releases holds that ran out without payment. Cheap to call often (usually finds nothing). */
+export async function releaseExpiredHolds() {
+    const expired = await prisma.order.findMany({
+        where: { status: 'AWAITING_PAYMENT', reservedUntil: { lt: new Date() } },
+        select: { id: true },
+        take: 50,
+    });
+    for (const o of expired) await releaseHold(o.id, 'Not paid within the hold time; items released.');
+}
+
 /**
- * DEMO checkout: turns the bag into a PAID order and reduces stock, all in one transaction.
- * TODO (M-Pesa step): create the order as AWAITING_PAYMENT here, and only mark it PAID and
- * reduce stock when Safaricom's callback confirms the payment.
+ * Turns the bag into an order that is AWAITING_PAYMENT and holds its items for HOLD_MINUTES.
+ * The bag is kept until payment succeeds. Any earlier unpaid order from the same shopper is released first.
  */
-// ownerKey = whose bag to turn into the order; customer = the signed-in account, if any
-export async function placeOrder(ownerKey: string, shippingInput: Partial<ShippingInput> | undefined, customer?: { id: string; email: string } | null) {
+export async function createHeldOrder(ownerKey: string, shippingInput: Partial<ShippingInput> | undefined, customer?: { id: string; email: string } | null) {
     const shipping = validateShipping(shippingInput);
+    await releaseExpiredHolds();
+
+    // only one unpaid order per shopper at a time
+    const previous = await prisma.order.findMany({ where: { ownerKey, status: 'AWAITING_PAYMENT' }, select: { id: true } });
+    for (const p of previous) await releaseHold(p.id, 'Replaced by a newer checkout.');
 
     for (let attempt = 0; attempt < 5; attempt++) {
         try {
-            const order = await prisma.$transaction(async (tx) => {
+            return await prisma.$transaction(async (tx) => {
                 const cart = await tx.cart.findUnique({
                     where: { ownerKey },
                     include: {
@@ -89,8 +123,9 @@ export async function placeOrder(ownerKey: string, shippingInput: Partial<Shippi
                 });
                 if (!cart || cart.items.length === 0) throw new StoreError('Your bag is empty');
 
-                // Reduce stock only if enough is left (protects against two people buying the last one)
+                // Hold the stock only if enough is left (protects against two people buying the last one)
                 for (const item of cart.items) {
+                    if (!item.variant.product.active) throw new StoreError(`${item.variant.product.name} is no longer available. Please update your bag.`, 409);
                     const updated = await tx.productVariant.updateMany({
                         where: { id: item.variantId, stock: { gte: item.quantity } },
                         data: { stock: { decrement: item.quantity } },
@@ -104,25 +139,24 @@ export async function placeOrder(ownerKey: string, shippingInput: Partial<Shippi
                 }
 
                 const subtotal = cart.items.reduce((sum, i) => sum + i.variant.product.price * i.quantity, 0);
-                const deliveryFee = deliveryFeeFor(shipping.state, subtotal);
-
-                const created = await tx.order.create({
+                return tx.order.create({
                     data: {
                         reference: newReference(),
                         ownerKey,
                         customerId: customer?.id,
                         email: customer?.email,
-                        status: 'PAID',
-                        paymentStatus: 'PAID',
+                        status: 'AWAITING_PAYMENT',
+                        paymentStatus: 'PENDING',
                         firstName: shipping.firstName.trim(),
                         lastName: shipping.lastName.trim(),
-                        phone: shipping.phoneNumber.trim(),
+                        phone: shipping.phoneNumber.replace(/\s+/g, ''),
                         address: shipping.address.trim(),
                         town: shipping.city.trim(),
                         county: shipping.state,
                         subtotal,
-                        deliveryFee,
-                        total: subtotal + deliveryFee,
+                        deliveryFee: deliveryFeeFor(shipping.state, subtotal), // 0 = free, null = to be confirmed
+                        total: subtotal, // delivery is paid separately
+                        reservedUntil: new Date(Date.now() + HOLD_MINUTES * 60_000),
                         items: {
                             create: cart.items.map((i) => ({
                                 variantId: i.variantId,
@@ -136,13 +170,8 @@ export async function placeOrder(ownerKey: string, shippingInput: Partial<Shippi
                             })),
                         },
                     },
-                    include: { items: true },
                 });
-
-                await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
-                return created;
             });
-            return toOrderDTO(order);
         } catch (err) {
             // retry only if the random order number happened to be taken already
             if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') continue;
@@ -152,13 +181,17 @@ export async function placeOrder(ownerKey: string, shippingInput: Partial<Shippi
     throw new StoreError('Could not create your order. Please try again.', 500);
 }
 
-// Orders belonging to a signed-in customer
+// Orders belonging to a signed-in customer (unpaid, released checkouts are not shown)
 export async function listOrders(customerId: string) {
-    const rows = await prisma.order.findMany({ where: { customerId }, orderBy: { createdAt: 'desc' }, include: { items: true } });
+    const rows = await prisma.order.findMany({
+        where: { customerId, NOT: { status: 'CANCELLED', paymentStatus: { not: 'PAID' } } },
+        orderBy: { createdAt: 'desc' },
+        include: { items: true, payments: true },
+    });
     return rows.map(toOrderDTO);
 }
 
 export async function getOrder(customerId: string, reference: string) {
-    const row = await prisma.order.findFirst({ where: { customerId, reference }, include: { items: true } });
+    const row = await prisma.order.findFirst({ where: { customerId, reference }, include: { items: true, payments: true } });
     return row ? toOrderDTO(row) : null;
 }

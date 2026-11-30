@@ -3,6 +3,7 @@ import 'server-only';
 import type { Prisma, Audience } from '@prisma/client';
 import { prisma } from '@/server/db';
 import { sortSizes } from '@/lib/sizes';
+import { releaseExpiredHolds } from './orders';
 
 export const PAGE_SIZE = 12;
 
@@ -47,6 +48,7 @@ type Query = {
 };
 
 export async function queryProducts({ audience, category, search, colors, sizes, sortPrice, page = 1 }: Query) {
+    await releaseExpiredHolds(); // so stock shown is up to date
     const and: Prisma.ProductWhereInput[] = [{ active: true }];
 
     const aud = audience?.toUpperCase();
@@ -91,6 +93,7 @@ export async function queryProducts({ audience, category, search, colors, sizes,
 }
 
 export async function findProductBySlug(slug: string) {
+    await releaseExpiredHolds();
     const row = await prisma.product.findFirst({ where: { slug, active: true }, include: productInclude });
     return row ? toProductDTO(row) : null;
 }

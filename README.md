@@ -29,10 +29,10 @@ npm run dev            # start the site at http://localhost:3000
 
 **Frontend:** `app/` (pages), `components/`, `store/`, `services/`, `public/`
 **Backend:** `server/` (database reads and writes, sessions), `app/api/` (the addresses pages call), `prisma/`
-**Shared:** `lib/` (formatting, sizes, delivery fees, site settings)
+**Shared:** `lib/` (formatting, sizes, delivery rules, site settings)
 
 - `prisma/schema.prisma`: the database design · `prisma/seed-data.json`: sample products
-- `lib/site.ts`: brand settings (WhatsApp, delivery fees, free-delivery threshold)
+- `lib/site.ts`: brand settings (WhatsApp, delivery times, free-delivery threshold)
 - `lib/sizes.json`: size lists (women M–XXL, kids 10–16)
 
 ## Admin page

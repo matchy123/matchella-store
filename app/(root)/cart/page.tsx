@@ -211,7 +211,7 @@ function CartPage() {
                   </div>
                   <div className="flex justify-between text-espresso-700">
                     <dt>Delivery</dt>
-                    <dd>Calculated at checkout</dd>
+                    <dd>{cart.subtotal >= siteConfig.freeDeliveryThreshold ? 'Free in Nairobi' : 'Confirmed after ordering'}</dd>
                   </div>
                   <div className="flex justify-between border-t border-espresso-900/10 pt-4 text-base font-bold text-espresso-900">
                     <dt>Total</dt>

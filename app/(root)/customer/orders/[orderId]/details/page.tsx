@@ -58,7 +58,8 @@ export default function OrderDetailsPage({ params: { orderId } }: { params: { or
   const ref = order.paymentReference || order._id;
   const placedOn = new Date(order.createdAt);
   const itemsSubtotal = order.items.reduce((sum, item) => sum + (item.subtotal || 0), 0);
-  const delivery = order.totalAmount - itemsSubtotal;
+  const o = order as Order & { deliveryFee?: number | null; deliveryPaid?: boolean };
+  const receipt = (order.paymentId as { receipt?: string | null } | null)?.receipt;
   const paymentMethod = (order.paymentId as { paymentMethod?: string } | null)?.paymentMethod ?? 'M-Pesa';
   const a = order.shippingAddress;
 
@@ -102,8 +103,14 @@ export default function OrderDetailsPage({ params: { orderId } }: { params: { or
           </ul>
           <dl className="mt-2 space-y-2 border-t border-espresso-900/10 pt-4 text-sm">
             <div className="flex justify-between text-espresso-700"><dt>Subtotal</dt><dd className="text-espresso-900">{formatKES(itemsSubtotal)}</dd></div>
-            <div className="flex justify-between text-espresso-700"><dt>Delivery</dt><dd className="text-espresso-900">{delivery > 0 ? formatKES(delivery) : 'Free'}</dd></div>
-            <div className="flex justify-between pt-2 text-base font-bold text-espresso-900"><dt>Total</dt><dd>{formatKES(order.totalAmount)}</dd></div>
+            <div className="flex justify-between pt-2 text-base font-bold text-espresso-900"><dt>Paid with M-Pesa</dt><dd>{formatKES(order.totalAmount)}</dd></div>
+            {receipt && <div className="flex justify-between text-xs text-espresso-600"><dt>M-Pesa receipt</dt><dd>{receipt}</dd></div>}
+            <div className="flex justify-between text-espresso-700">
+              <dt>Delivery</dt>
+              <dd className="text-espresso-900">
+                {o.deliveryFee === 0 ? 'Free' : o.deliveryFee == null ? 'We will contact you' : `${formatKES(o.deliveryFee)} · ${o.deliveryPaid ? 'paid' : 'pay to our till'}`}
+              </dd>
+            </div>
           </dl>
         </section>
 

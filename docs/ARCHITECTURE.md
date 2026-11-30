@@ -55,36 +55,43 @@ stack decisions and the build plan. Last updated: 2026-11-29.
  Customer            Matchella backend                   Safaricom          Database
     │                          │                            │                  │
  1. │── taps "Pay KES 3,500" ─►│                            │                  │
-    │                          │── 2. create order ────────────────────────────►│ PENDING
+    │                          │── 2. create order, hold stock 5 min ──────────►│ AWAITING_PAYMENT
     │                          │── 3. STK Push request ────►│                  │
     │◄──────────── 4. M-Pesa prompt on phone ───────────────│                  │
  5. │── enters M-Pesa PIN ─────────────────────────────────►│                  │
     │                          │◄── 6. callback: success ───│                  │
-    │                          │── 7. mark PAID, reduce stock ─────────────────►│ PAID
-    │                          │── 8. SMS / email ─► customer                  │
-    │◄── 9. "Order confirmed" ─│                            │                  │
-    │                          │  fallback: if no callback in ~60s,            │
+    │                          │── 7. mark PAID (check amount) ────────────────►│ PAID
+    │◄── 8. page polls status ─│                            │                  │
+    │                          │  fallback: if no callback after ~20s,          │
     │                          │  query Safaricom for the transaction status   │
+    │                          │  not paid in 5 min → hold released, CANCELLED │
 ```
 
 Rule: an order is only marked **PAID** from Safaricom's server-to-server callback (or STK status
 query), never from the browser.
 
-Daraja requirements: a Safaricom **Paybill or Till** number, a Daraja developer account, and
-Go-Live approval (business documents). Development uses the Daraja sandbox in the meantime.
+Setup: payments go to the business **Till** (Buy Goods, `CustomerBuyGoodsOnline`). Matchella shares
+the live Daraja app with AgentX (the bookkeeping agent): same keys, but Matchella only calls OAuth,
+STK Push and STK Query, with its own secret callback URL per request. It must never call C2B Register
+URL. Without keys, development runs a **simulated** M-Pesa (no money moves). The admin Payments page
+has a KES 1–100 test prompt for checking the live setup.
+
+Delivery is not charged at checkout (except free Nairobi delivery over KES 5,000). The shop confirms
+the cost with the customer after ordering; the customer pays it into the till, and the admin records it
+on the order.
 
 ## Data model
 
 See `prisma/schema.prisma` (commented). In short: `Category` → `Product` (one price) →
 `ProductColour` (with its own `ProductImage`s) → `ProductVariant` (one per size, with stock).
 Also `Customer`, `Cart`/`CartItem` and `WishlistItem` (per browser), `Order`/`OrderItem` (a copy of
-what was bought, at the price paid), and `Payment` (M-Pesa details). Delivery fees live in `lib/site.ts`.
+what was bought, at the price paid), and `Payment` (M-Pesa details). Delivery rules live in `lib/delivery.ts` and `lib/site.ts`.
 
 ## Kenya specifics
 
 - Prices in **KES**; M-Pesa is the default payment method.
 - Shipping form uses the **47 counties** and **+254** phone numbers.
-- Delivery fees by zone; pickup points (e.g. G4S / Wells Fargo) later.
+- Delivery cost quoted per order and paid to the till; pickup points (e.g. G4S / Wells Fargo) later.
 - WhatsApp ordering/help button.
 
 ## Build plan
@@ -126,8 +133,10 @@ Order changed so the owner can enter real products early (admin comes right afte
    (OAuth 2.0 + PKCE; links to an existing account with the same confirmed email).
    Emails go through ZeptoMail or Resend (whichever key is set; see `server/email.ts`); in development,
    codes are printed to the server log. Codes expire after 10 minutes.
-7. **Checkout with M-Pesa**: Daraja STK Push, callback, status query. Orders start as
-   AWAITING_PAYMENT, and stock is reduced only when Safaricom confirms payment.
+7. ✅ **Checkout with M-Pesa**: Daraja STK Push to the till, secret callback, status query fallback.
+   Orders start as AWAITING_PAYMENT with stock held 5 minutes; paid when Safaricom confirms the
+   right amount. Retry with another number, clear failure messages, admin test payments.
+   Still to do: add the live keys to `.env` and run the first real KES 1 test (callback needs a public URL).
 8. **Launch**: Neon database, Vercel hosting, Cloudflare for the domain, analytics, email/SMS notifications.
 
 ### Catalogue rules (from the owner)

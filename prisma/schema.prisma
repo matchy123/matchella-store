@@ -214,9 +214,14 @@ model Order {
   county    String
 
   // amounts in KES, saved at the time of ordering
-  subtotal    Int
-  deliveryFee Int
-  total       Int
+  subtotal     Int
+  deliveryFee  Int? // null = to be confirmed by the shop after ordering; 0 = free
+  deliveryPaid Boolean @default(false) // delivery is paid separately into the till
+  total        Int // what the customer pays at checkout (the items)
+
+  // while awaiting payment, the items are held until this time, then released
+  reservedUntil DateTime?
+  adminNote     String? // notes for the shop, e.g. payment issues
 
   items     OrderItem[]
   payments  Payment[]
@@ -246,9 +251,10 @@ model OrderItem {
 /// An M-Pesa payment attempt for an order (connected to Safaricom in a later step)
 model Payment {
   id                String        @id @default(cuid())
-  orderId           String
-  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId           String? // empty for admin test payments
+  order             Order?        @relation(fields: [orderId], references: [id], onDelete: Cascade)
   provider          String        @default("MPESA")
+  isTest            Boolean       @default(false)
   phone             String
   amount            Int
   status            PaymentStatus @default(PENDING)

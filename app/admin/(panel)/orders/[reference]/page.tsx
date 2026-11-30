@@ -20,11 +20,14 @@ type AdminOrder = {
     town: string;
     county: string;
     subtotal: number;
-    deliveryFee: number;
+    deliveryFee: number | null;
+    deliveryPaid: boolean;
+    adminNote?: string | null;
+    reservedUntil?: string | null;
     total: number;
     createdAt: string;
     items: { id: string; productName: string; productSlug: string; colour: string; size: string; unitPrice: number; quantity: number; imageUrl?: string | null }[];
-    payments: { id: string; phone: string; amount: number; status: string; mpesaReceipt?: string | null; createdAt: string }[];
+    payments: { id: string; phone: string; amount: number; status: string; mpesaReceipt?: string | null; resultDesc?: string | null; createdAt: string }[];
     nextStatuses: string[];
 };
 
@@ -38,10 +41,14 @@ export default function AdminOrderPage({ params }: { params: { reference: string
     const [error, setError] = useState('');
     const [busy, setBusy] = useState('');
     const [confirmCancel, setConfirmCancel] = useState(false);
+    const [feeInput, setFeeInput] = useState('');
 
     useEffect(() => {
         adminFetch<{ order: AdminOrder }>(`/api/admin/orders/${params.reference}`)
-            .then((d) => setOrder(d.order))
+            .then((d) => {
+                setOrder(d.order);
+                setFeeInput(d.order.deliveryFee == null ? '' : String(d.order.deliveryFee));
+            })
             .catch((e) => setError(e.message));
     }, [params.reference]);
 
@@ -57,6 +64,20 @@ export default function AdminOrderPage({ params }: { params: { reference: string
         } finally {
             setBusy('');
             setConfirmCancel(false);
+        }
+    }
+
+    async function saveDelivery(body: { deliveryFee?: number | string | null; deliveryPaid?: boolean }) {
+        setBusy('delivery');
+        try {
+            const d = await adminFetch<{ order: AdminOrder }>(`/api/admin/orders/${params.reference}`, { method: 'PATCH', body });
+            setOrder(d.order);
+            setFeeInput(d.order.deliveryFee == null ? '' : String(d.order.deliveryFee));
+            toast.success('Delivery saved');
+        } catch (e: any) {
+            toast.error(e.message);
+        } finally {
+            setBusy('');
         }
     }
 
@@ -91,7 +112,13 @@ export default function AdminOrderPage({ params }: { params: { reference: string
                     ))}
                 </div>
             )}
-            {order.status === 'PAID' && <p className="mt-2 text-xs text-espresso-600">Cancelling now puts the items back in stock.</p>}
+            {order.status === 'PAID' && <p className="mt-2 text-xs text-espresso-600">Cancelling now puts the items back in stock. Refunds are done by you from the till.</p>}
+            {order.status === 'AWAITING_PAYMENT' && (
+                <p className="mt-2 text-xs text-espresso-600">
+                    Customer is paying now. Items are held{order.reservedUntil ? ` until ${new Date(order.reservedUntil).toLocaleTimeString('en-GB', { timeStyle: 'short' })}` : ''}, then released automatically.
+                </p>
+            )}
+            {order.adminNote && <p className="mt-4 rounded-xl bg-butter-200 px-4 py-3 text-sm text-espresso-900"><strong>Note:</strong> {order.adminNote}</p>}
 
             <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_320px]">
                 <section className="rounded-3xl bg-cream p-6 shadow-sm">
@@ -115,8 +142,8 @@ export default function AdminOrderPage({ params }: { params: { reference: string
                     </ul>
                     <dl className="mt-2 space-y-2 border-t border-espresso-900/10 pt-4 text-sm">
                         <div className="flex justify-between text-espresso-700"><dt>Subtotal</dt><dd>{formatKES(order.subtotal)}</dd></div>
-                        <div className="flex justify-between text-espresso-700"><dt>Delivery</dt><dd>{order.deliveryFee ? formatKES(order.deliveryFee) : 'Free'}</dd></div>
-                        <div className="flex justify-between text-base font-bold text-espresso-900"><dt>Total</dt><dd>{formatKES(order.total)}</dd></div>
+                        <div className="flex justify-between text-base font-bold text-espresso-900"><dt>Paid at checkout</dt><dd>{formatKES(order.total)}</dd></div>
+                        <div className="flex justify-between text-espresso-700"><dt>Delivery (paid separately)</dt><dd>{order.deliveryFee === 0 ? 'Free' : order.deliveryFee == null ? 'Not set yet' : `${formatKES(order.deliveryFee)} · ${order.deliveryPaid ? 'paid' : 'not paid'}`}</dd></div>
                     </dl>
                 </section>
 
@@ -137,16 +164,44 @@ export default function AdminOrderPage({ params }: { params: { reference: string
                         </div>
                     </section>
                     <section className="rounded-3xl bg-cream p-6 shadow-sm">
+                        <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Delivery cost</h2>
+                        <p className="mt-2 text-xs text-espresso-600">Agree the cost with the customer, save it here, then tick when they have paid it to the till.</p>
+                        <form
+                            className="mt-3 flex gap-2"
+                            onSubmit={(e) => {
+                                e.preventDefault();
+                                saveDelivery({ deliveryFee: feeInput.trim() === '' ? null : feeInput });
+                            }}
+                        >
+                            <input
+                                inputMode="numeric"
+                                value={feeInput}
+                                onChange={(e) => setFeeInput(e.target.value.replace(/[^0-9]/g, ''))}
+                                placeholder="KES"
+                                aria-label="Delivery cost in KES"
+                                className="h-10 w-full rounded-xl border border-espresso-900/15 bg-white px-3 text-sm focus:border-espresso-900 focus:outline-none"
+                            />
+                            <button disabled={busy === 'delivery'} className="btn btn-dark btn-sm shrink-0">Save</button>
+                        </form>
+                        <label className="mt-3 flex items-center gap-2 text-sm text-espresso-800">
+                            <input type="checkbox" checked={order.deliveryPaid} disabled={busy === 'delivery' || !order.deliveryFee} onChange={(e) => saveDelivery({ deliveryPaid: e.target.checked })} />
+                            Delivery paid to the till
+                        </label>
+                    </section>
+                    <section className="rounded-3xl bg-cream p-6 shadow-sm">
                         <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Payment</h2>
                         <p className="mt-3 text-sm text-espresso-800">
                             M-Pesa · <strong className="text-espresso-900">{order.paymentStatus === 'PAID' ? 'Paid' : order.paymentStatus === 'FAILED' ? 'Failed' : 'Pending'}</strong>
                         </p>
                         {order.payments.length === 0 ? (
-                            <p className="mt-1 text-xs text-espresso-600">Demo checkout: no M-Pesa record yet (added in the M-Pesa step).</p>
+                            <p className="mt-1 text-xs text-espresso-600">No M-Pesa attempts recorded.</p>
                         ) : (
                             <ul className="mt-2 space-y-1 text-xs text-espresso-700">
                                 {order.payments.map((p) => (
-                                    <li key={p.id}>{p.mpesaReceipt ?? 'No receipt'} · {formatKES(p.amount)} · {p.status.toLowerCase()} · {p.phone}</li>
+                                    <li key={p.id}>
+                                        <strong className="text-espresso-900">{p.mpesaReceipt ?? 'No receipt'}</strong> · {formatKES(p.amount)} · {p.status.toLowerCase()} · {p.phone}
+                                        {p.status === 'FAILED' && p.resultDesc && <span className="block text-espresso-500">{p.resultDesc}</span>}
+                                    </li>
                                 ))}
                             </ul>
                         )}

@@ -4,11 +4,11 @@ import { Form, FormField, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { z } from "zod";
-import { Lock, Smartphone, CheckCircle2, X } from "lucide-react";
+import { Lock, Smartphone, CheckCircle2, X, AlertCircle, Clock } from "lucide-react";
 import Loader from "../ui/loaders/Loader";
 import LoaderDark from "../ui/loaders/LoaderDark";
 import { shippingFormSchema } from "@/lib/shippingSchema";
@@ -16,7 +16,10 @@ import { KENYAN_COUNTIES } from "@/constants/states";
 import { MpesaMark } from "@/components/ui/PaymentMarks";
 import { formatKES } from "@/lib/format";
 import { deliveryFeeFor, deliveryTimeFor } from "@/lib/delivery";
-import { getMe, placeOrder } from "@/services/order";
+import { KENYAN_PHONE_REGEX } from "@/lib/phone";
+import { getMe } from "@/services/order";
+import { checkoutStatus, retryCheckout, startCheckout } from "@/services/checkout";
+import { getCart } from "@/services/cart";
 import useCartStore from "@/store/cartStore";
 import useFirstNameStore from "@/store/usernameStore";
 import { siteConfig } from "@/lib/site";
@@ -31,7 +34,7 @@ import {
 } from "@/components/ui/select";
 
 type FormValues = z.infer<typeof shippingFormSchema>;
-type PayState = "idle" | "sending" | "waiting" | "success";
+type PayState = "idle" | "sending" | "waiting" | "failed" | "expired" | "paid";
 
 const inputBase =
   "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0";
@@ -49,11 +52,20 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
   );
 }
 
+const apiError = (err: any, fallback: string) => err?.response?.data?.message || fallback;
+
 export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   const [payState, setPayState] = useState<PayState>("idle");
-  const [orderRef, setOrderRef] = useState("");
+  const [reference, setReference] = useState("");
+  const [message, setMessage] = useState("");
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const [holdUntil, setHoldUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [retryPhone, setRetryPhone] = useState("");
+  const [retrying, setRetrying] = useState(false);
   const { setGlobalCart } = useCartStore();
   const { firstname } = useFirstNameStore();
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(shippingFormSchema),
@@ -61,6 +73,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
       firstname: "",
       lastname: "",
       phonenumber: "",
+      payphone: "",
       address: "",
       city: "",
       state: "",
@@ -77,42 +90,115 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
         const v = form.getValues();
         if (!v.firstname) form.setValue("firstname", user.firstname);
         if (!v.lastname) form.setValue("lastname", user.lastname);
-        if (!v.phonenumber) form.setValue("phonenumber", user.phoneNumber);
+        if (!v.phonenumber && user.phoneNumber) form.setValue("phonenumber", user.phoneNumber);
       })
       .catch(() => {});
   }, [firstname, form]);
 
   const county = form.watch("state");
-  const deliveryFee = deliveryFeeFor(county || "Nairobi", cart.subtotal);
-  const total = cart.subtotal + deliveryFee;
-  const phone = form.watch("phonenumber");
+  const deliveryFee = deliveryFeeFor(county, cart.subtotal); // 0 = free, null = confirmed after ordering
+  const total = cart.subtotal; // delivery is paid separately
+  const payPhone = form.watch("payphone");
 
-  // DEMO ONLY: simulates the M-Pesa STK Push flow so the design can be reviewed.
-  // TODO (backend phase): call /api/payments/mpesa/stk-push and wait for Safaricom's callback instead.
+  // countdown for the 5-minute hold
+  useEffect(() => {
+    if (payState !== "waiting" && payState !== "failed") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [payState]);
+
+  const stopPolling = () => {
+    if (pollRef.current) clearTimeout(pollRef.current);
+    pollRef.current = null;
+  };
+
+  const poll = useCallback(
+    (ref: string) => {
+      stopPolling();
+      pollRef.current = setTimeout(async () => {
+        try {
+          const s = await checkoutStatus(ref);
+          setMessage(s.message);
+          if (s.holdUntil) setHoldUntil(new Date(s.holdUntil).getTime());
+          if (s.state === "paid") {
+            setReceipt(s.receipt ?? null);
+            setPayState("paid");
+            getCart().then((res) => setGlobalCart(res.cart)).catch(() => {});
+            return;
+          }
+          if (s.state === "failed") return setPayState("failed");
+          if (s.state === "expired") return setPayState("expired");
+        } catch {
+          /* network hiccup: keep trying */
+        }
+        poll(ref);
+      }, 3000);
+    },
+    [setGlobalCart]
+  );
+
+  useEffect(() => stopPolling, []);
+
   const onSubmit = async (values: FormValues) => {
     setPayState("sending");
-    await new Promise((r) => setTimeout(r, 1200));
-    setPayState("waiting");
-    await new Promise((r) => setTimeout(r, 4000));
     try {
-      const res = await placeOrder({
-        firstName: values.firstname,
-        lastName: values.lastname,
-        phoneNumber: values.phonenumber,
-        address: values.address,
-        city: values.city,
-        state: values.state,
-        postalCode: values.postalCode,
-        country: "Kenya",
-      });
-      setOrderRef(res.order._id);
-      setGlobalCart({ items: [], subtotal: 0, deliveryFee: 0, totalPrice: 0 });
-      setPayState("success");
+      const res = await startCheckout(
+        {
+          firstName: values.firstname,
+          lastName: values.lastname,
+          phoneNumber: values.phonenumber,
+          address: values.address,
+          city: values.city,
+          state: values.state,
+          postalCode: values.postalCode,
+          country: "Kenya",
+        },
+        values.payphone
+      );
+      setReference(res.reference);
+      setHoldUntil(new Date(res.holdUntil).getTime());
+      setRetryPhone(values.payphone);
+      setMessage(res.message);
+      if (!res.promptSent) {
+        setPayState("failed");
+        return;
+      }
+      setPayState("waiting");
+      poll(res.reference);
     } catch (err: any) {
-      toast.error(err?.response?.data?.message || "We couldn't place your order. Please try again.");
+      toast.error(apiError(err, "We couldn't start the payment. Please try again."));
       setPayState("idle");
     }
   };
+
+  async function onRetry() {
+    if (!KENYAN_PHONE_REGEX.test(retryPhone.replace(/\s+/g, ""))) {
+      toast.error("Enter a valid M-Pesa number, e.g. 0712 345 678");
+      return;
+    }
+    setRetrying(true);
+    try {
+      const res = await retryCheckout(reference, retryPhone);
+      setHoldUntil(new Date(res.holdUntil).getTime());
+      setMessage(res.message);
+      setPayState("waiting");
+      poll(reference);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      toast.error(apiError(err, "We couldn't send a new prompt."));
+      if (status === 410) setPayState("expired");
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  function closeModal() {
+    stopPolling();
+    setPayState("idle");
+  }
+
+  const secondsLeft = holdUntil ? Math.max(0, Math.floor((holdUntil - now) / 1000)) : 0;
+  const holdLabel = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
 
   return (
     <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[1fr_400px]">
@@ -140,9 +226,9 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
               name="phonenumber"
               render={({ field }) => (
                 <div>
-                  <label className={labelClass}>Phone number</label>
+                  <label className={labelClass}>Phone number for delivery</label>
                   <Input type="tel" autoComplete="tel" {...field} placeholder="0712 345 678" className={inputBase} />
-                  <p className="pt-2 text-xs text-espresso-600">We&apos;ll send the M-Pesa payment prompt and delivery updates to this number.</p>
+                  <p className="pt-2 text-xs text-espresso-600">We&apos;ll call or WhatsApp you on this number about your delivery.</p>
                   <FormMessage className="pt-1 text-xs text-red-600" />
                 </div>
               )}
@@ -202,11 +288,18 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </div>
               )}
             />
-            <div className="flex items-center justify-between rounded-xl bg-oat-100 px-4 py-3.5 text-sm">
-              <span className="text-espresso-800">
-                Door delivery · <span className="text-espresso-600">{deliveryTimeFor(county)}</span>
-              </span>
-              <span className="font-bold text-espresso-900">{deliveryFee === 0 ? "Free" : formatKES(deliveryFee)}</span>
+            <div className="rounded-xl bg-oat-100 px-4 py-3.5 text-sm text-espresso-800">
+              {deliveryFee === 0 ? (
+                <p><strong className="text-espresso-900">Free delivery</strong> in Nairobi · {deliveryTimeFor(county)}</p>
+              ) : (
+                <p>
+                  <strong className="text-espresso-900">Delivery is arranged after your order.</strong> We&apos;ll contact you with the cost and
+                  timing ({deliveryTimeFor(county)} as a guide). You pay delivery separately to our till.
+                  {cart.subtotal < siteConfig.freeDeliveryThreshold && (
+                    <> Nairobi orders over {formatKES(siteConfig.freeDeliveryThreshold)} get free delivery.</>
+                  )}
+                </p>
+              )}
             </div>
           </Step>
 
@@ -220,8 +313,21 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
               </div>
               <Smartphone className="h-5 w-5 text-espresso-600" />
             </div>
+            <FormField
+              control={form.control}
+              name="payphone"
+              render={({ field }) => (
+                <div>
+                  <label className={labelClass}>M-Pesa number to pay with</label>
+                  <Input type="tel" inputMode="tel" {...field} placeholder="0712 345 678" className={inputBase} />
+                  <p className="pt-2 text-xs text-espresso-600">Can be different from your delivery number. The payment prompt goes to this phone.</p>
+                  <FormMessage className="pt-1 text-xs text-red-600" />
+                </div>
+              )}
+            />
             <p className="text-sm text-espresso-700">
-              When you tap Pay, you&apos;ll get an M-Pesa prompt on your phone. Enter your M-Pesa PIN to complete your order.
+              When you tap Pay, you&apos;ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN to complete your order. We hold your items
+              for 5 minutes while you pay.
             </p>
           </Step>
 
@@ -261,54 +367,96 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
               <dd className="text-espresso-900">{formatKES(cart.subtotal)}</dd>
             </div>
             <div className="flex justify-between text-espresso-700">
-              <dt>Delivery {county ? `(${county})` : ""}</dt>
-              <dd className="text-espresso-900">{deliveryFee === 0 ? "Free" : formatKES(deliveryFee)}</dd>
+              <dt>Delivery</dt>
+              <dd className="text-espresso-900">{deliveryFee === 0 ? "Free" : "Confirmed after ordering"}</dd>
             </div>
             <div className="flex justify-between border-t border-espresso-900/10 pt-4 text-base font-bold text-espresso-900">
-              <dt>Total</dt>
+              <dt>Pay now</dt>
               <dd>{formatKES(total)}</dd>
             </div>
           </dl>
         </div>
       </aside>
 
-      {/* M-Pesa prompt (demo) */}
-      {(payState === "waiting" || payState === "success") && (
+      {/* M-Pesa payment progress */}
+      {payState !== "idle" && payState !== "sending" && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-espresso-950/60 p-4 backdrop-blur-sm">
           <div className="relative w-full max-w-sm rounded-3xl bg-cream p-8 text-center shadow-2xl">
-            {payState === "waiting" ? (
+            {payState !== "paid" && (
+              <button onClick={closeModal} aria-label="Close" className="absolute right-4 top-4 text-espresso-500 hover:text-espresso-900">
+                <X className="h-5 w-5" />
+              </button>
+            )}
+
+            {payState === "waiting" && (
               <>
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E6F4E7]">
                   <Smartphone className="h-7 w-7 text-[#2E7D32]" />
                 </div>
                 <h3 className="mt-5 font-display text-3xl text-espresso-900">Check your phone</h3>
                 <p className="mt-2 text-sm text-espresso-700">
-                  We&apos;ve sent an M-Pesa prompt to <strong className="text-espresso-900">{phone}</strong>. Enter your M-Pesa PIN to pay{" "}
+                  We sent an M-Pesa prompt to <strong className="text-espresso-900">{retryPhone || payPhone}</strong>. Enter your M-Pesa PIN to pay{" "}
                   <strong className="text-espresso-900">{formatKES(total)}</strong>.
                 </p>
                 <div className="mt-6 flex items-center justify-center gap-2 text-xs text-espresso-600">
                   <LoaderDark /> Waiting for payment…
                 </div>
+                <p className="mt-3 flex items-center justify-center gap-1 text-[11px] text-espresso-500">
+                  <Clock className="h-3 w-3" /> Items held for {holdLabel} · Order {reference}
+                </p>
               </>
-            ) : (
+            )}
+
+            {payState === "failed" && (
               <>
-                <Link href="/" aria-label="Close" className="absolute right-4 top-4 text-espresso-500 hover:text-espresso-900">
-                  <X className="h-5 w-5" />
-                </Link>
+                <AlertCircle className="mx-auto h-12 w-12 text-red-600" strokeWidth={1.5} />
+                <h3 className="mt-4 font-display text-3xl text-espresso-900">Payment not completed</h3>
+                <p className="mt-2 text-sm text-espresso-700">{message}</p>
+                <label htmlFor="retry-phone" className="mb-2 mt-6 block text-left text-xs font-bold text-espresso-900">M-Pesa number</label>
+                <input
+                  id="retry-phone"
+                  type="tel"
+                  value={retryPhone}
+                  onChange={(e) => setRetryPhone(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 focus:border-espresso-900 focus:outline-none"
+                />
+                <button onClick={onRetry} disabled={retrying || secondsLeft === 0} className="btn btn-dark mt-4 h-12 w-full">
+                  {retrying ? <Loader /> : "Try again"}
+                </button>
+                <p className="mt-3 text-[11px] text-espresso-500">Items held for {holdLabel}</p>
+              </>
+            )}
+
+            {payState === "expired" && (
+              <>
+                <Clock className="mx-auto h-12 w-12 text-espresso-500" strokeWidth={1.5} />
+                <h3 className="mt-4 font-display text-3xl text-espresso-900">Time ran out</h3>
+                <p className="mt-2 text-sm text-espresso-700">{message || "This checkout expired before payment. Your bag is still saved."}</p>
+                <button onClick={closeModal} className="btn btn-dark mt-6 h-12 w-full">Check out again</button>
+              </>
+            )}
+
+            {payState === "paid" && (
+              <>
                 <CheckCircle2 className="mx-auto h-14 w-14 text-[#2E7D32]" strokeWidth={1.5} />
                 <h3 className="mt-4 font-display text-3xl text-espresso-900">Thank you!</h3>
                 <p className="mt-2 text-sm text-espresso-700">
-                  Your order <strong className="text-espresso-900">{orderRef}</strong> is confirmed. We&apos;ll send delivery updates to {phone}.
+                  Payment received for order <strong className="text-espresso-900">{reference}</strong>.
+                  {receipt && <> M-Pesa receipt <strong className="text-espresso-900">{receipt}</strong>.</>}
+                </p>
+                <p className="mt-2 text-sm text-espresso-700">
+                  {deliveryFee === 0 ? "Your Nairobi delivery is free. " : "We'll contact you soon with the delivery cost and timing. "}
+                  We&apos;ll keep you updated on {form.getValues("phonenumber")}.
                 </p>
                 <div className="mt-6 flex flex-col gap-2">
                   {firstname ? (
-                    <Link href={`/customer/orders/${orderRef}/details`} className="btn btn-dark">View my order</Link>
+                    <Link href={`/customer/orders/${reference}/details`} className="btn btn-dark">View my order</Link>
                   ) : (
                     <Link href="/register" className="btn btn-dark">Create an account</Link>
                   )}
                   <Link href="/products" className="btn btn-outline">Continue shopping</Link>
                   <a
-                    href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(`Hi Matchella! About my order ${orderRef}`)}`}
+                    href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(`Hi Matchella! About my order ${reference}`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn btn-outline"
@@ -318,7 +466,6 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </div>
               </>
             )}
-            <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.1em] text-espresso-500">Demo · no money is charged</p>
           </div>
         </div>
       )}

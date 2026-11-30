@@ -346,7 +346,7 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                             <Accordion title="Delivery & exchanges">
                                 <p>
                                     Nairobi: {siteConfig.delivery.nairobiDays}. Rest of Kenya: {siteConfig.delivery.countrywideDays}. See{" "}
-                                    <Link href="/delivery" className="font-bold text-espresso-900 underline underline-offset-4">delivery fees</Link> and our{" "}
+                                    <Link href="/delivery" className="font-bold text-espresso-900 underline underline-offset-4">delivery details</Link> and our{" "}
                                     <Link href="/exchanges" className="font-bold text-espresso-900 underline underline-offset-4">exchange policy</Link>.
                                 </p>
                             </Accordion>

@@ -29,10 +29,10 @@ export default function FaqPage() {
                     Nairobi orders arrive in {d.nairobiDays}, and the rest of Kenya in {d.countrywideDays}. See <Link href="/delivery" className={link}>Delivery &amp; Fees</Link>.
                 </Q>
                 <Q q="How much is delivery?">
-                    Nairobi delivery is {formatKES(d.nairobiFee)}, and <strong>free on orders over {formatKES(siteConfig.freeDeliveryThreshold)}</strong>. Delivery to the rest of Kenya is {formatKES(d.countrywideFee)}. You&apos;ll always see the exact fee before you pay.
+                    Nairobi delivery is <strong>free on orders over {formatKES(siteConfig.freeDeliveryThreshold)}</strong>. For other orders, the cost depends on your location: we&apos;ll contact you after you order to confirm it, and you pay delivery separately to our M-Pesa till.
                 </Q>
                 <Q q="How do I pay?">
-                    At checkout you&apos;ll get a secure payment prompt on your phone. Just enter your PIN to complete your order.
+                    With M-Pesa. At checkout, enter the M-Pesa number you want to pay with and you&apos;ll get a secure prompt on that phone. Enter your M-Pesa PIN to complete your order.
                 </Q>
                 <Q q="Do I need an account to order?">
                     No, you can check out as a guest. With an account you can track your orders and save your favourite sets.

@@ -16,10 +16,9 @@ export const siteConfig = {
     instagram: '#',
     tiktok: '#',
   },
-  // CONFIRM: delivery fees and times shown on the Delivery page
+  // Delivery is quoted per order (except free Nairobi orders over the threshold) and paid into the till.
+  // CONFIRM: typical delivery times shown on the site
   delivery: {
-    nairobiFee: 250,
-    countrywideFee: 450,
     nairobiDays: '1–2 working days',
     countrywideDays: '2–4 working days',
   },

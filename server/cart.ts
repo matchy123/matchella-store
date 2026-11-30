@@ -2,9 +2,9 @@ import 'server-only';
 // The shopping bag, stored per browser ("owner key" cookie).
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/server/db';
-import { deliveryFeeFor } from '@/lib/delivery';
 import { productInclude, toProductDTO } from './catalog';
 import { StoreError } from './errors';
+import { releaseExpiredHolds } from './orders';
 
 const cartInclude = {
     items: {
@@ -30,9 +30,8 @@ function toCartDTO(cart: CartRecord | null) {
         };
     });
     const subtotal = items.reduce((sum, i) => sum + i.subtotal, 0);
-    // Nairobi rate until the customer picks a county at checkout
-    const deliveryFee = deliveryFeeFor('Nairobi', subtotal);
-    return { _id: cart?.id ?? 'empty', items, subtotal, deliveryFee, totalPrice: subtotal + deliveryFee };
+    // Delivery is confirmed after ordering and paid separately, so the bag total is the items only
+    return { _id: cart?.id ?? 'empty', items, subtotal, deliveryFee: 0, totalPrice: subtotal };
 }
 
 export async function getCart(ownerKey: string) {
@@ -51,6 +50,7 @@ async function findVariant(productId: string, color: string, size: string) {
 export async function addToCart(ownerKey: string, productId: string, color: string, size: string, quantity: number) {
     if (!color || !size) throw new StoreError('Please choose a size and colour');
     if (!Number.isInteger(quantity) || quantity < 1) throw new StoreError('Invalid quantity');
+    await releaseExpiredHolds();
     const variant = await findVariant(productId, color, size);
     const cart = await prisma.cart.upsert({ where: { ownerKey }, update: {}, create: { ownerKey } });
     const existing = await prisma.cartItem.findUnique({ where: { cartId_variantId: { cartId: cart.id, variantId: variant.id } } });
