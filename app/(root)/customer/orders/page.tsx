@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/ProductImage';
 import Link from 'next/link';
 import { Package, ChevronRight } from 'lucide-react';
 import { getUserOrders } from '@/services/order';
@@ -68,7 +68,7 @@ function OrdersPage() {
               <Package strokeWidth={1.25} className="mx-auto h-10 w-10 text-espresso-500" />
               <h2 className="mt-5 font-display text-3xl text-espresso-900">No orders yet</h2>
               <p className="mt-2 text-sm text-espresso-600">When you place an order, you can track it here.</p>
-              <Link href="/products" className="btn btn-dark mt-7">Shop pajamas</Link>
+              <Link href="/products" className="btn btn-butter mt-7">Shop pajamas</Link>
             </div>
           ) : (
             orders.map((order) => {

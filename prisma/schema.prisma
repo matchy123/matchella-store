@@ -24,6 +24,12 @@ enum OrderStatus {
   CANCELLED
 }
 
+/// Home page rows the owner fills by hand (Arrange shop)
+enum HomeRow {
+  NEW_IN
+  BEST_SELLERS
+}
+
 enum PaymentStatus {
   PENDING
   PAID
@@ -64,6 +70,7 @@ model Product {
   colours       ProductColour[]
   variants      ProductVariant[]
   wishlistItems WishlistItem[]
+  homePicks     HomePick[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -109,6 +116,23 @@ model ProductVariant {
 
   @@unique([colourId, size])
   @@index([productId])
+}
+
+/// A design the owner placed in a home page row
+model HomePick {
+  id        String  @id @default(cuid())
+  row       HomeRow
+  position  Int
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([row, productId])
+}
+
+/// The photo the owner chose for a "Shop by category" card
+model CategoryCardPhoto {
+  card String @id // women, kids or all
+  url  String
 }
 
 // ─────────────────────────────── Shoppers ───────────────────────────────

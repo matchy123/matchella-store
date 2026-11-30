@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
+import Image from '@/components/ui/ProductImage';
 import Link from 'next/link';
 import { ChevronLeft, MessageCircle } from 'lucide-react';
 import { getOrderDetails } from '@/services/order';

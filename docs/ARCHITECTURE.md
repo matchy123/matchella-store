@@ -118,10 +118,10 @@ handlers with real ones behind the *same* endpoints, so the frontend doesn't nee
 Order changed so the owner can enter real products early (admin comes right after the database).
 
 4. ✅ **Database**: PostgreSQL 16 in Docker for development (`docker-compose.yml`), Prisma schema
-   (`prisma/schema.prisma`), sample products in the real size range (`prisma/seed-data.json`).
+   (`prisma/schema.prisma`), categories in `prisma/seed-data.json` (the sample products were removed; real ones are added in the admin page).
    Products, bag, wishlist and orders now read and write the database (`server/*`).
    Demo checkout creates a PAID order and reduces stock in one transaction.
-5. ✅ **Admin page** (`/admin`): dashboard, products (colours, photos, stock per size, hide or delete),
+5. ✅ **Admin page** (`/admin`): dashboard, products (colours, photos, stock per size, hide or delete), arrange shop (shop order, home page rows, category card photos),
    orders (to ship → shipped → delivered, or cancel with restock). Protected by `ADMIN_PASSWORD`
    with a signed session cookie. Photos upload straight from the browser to Cloudinary (signed);
    in development without keys, to `public/uploads`.

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from '@/components/ui/ProductImage';
 import { FaRegHeart, FaHeart } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { formatKES } from "@/lib/format";
@@ -47,15 +47,21 @@ function ProductCard({ product }: { product: Product }) {
                         <FaRegHeart className="text-espresso-700 hover:text-espresso-900" size={14} />
                     )}
                 </button>
+                {product.quantity === 0 && (
+                    <span className="absolute left-3 top-3 z-10 rounded-full bg-cream/95 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-espresso-900 shadow-sm">
+                        Sold out
+                    </span>
+                )}
                 <Link href={`/products/${product.slug}`}>
                     <div className="aspect-[3/4] w-full">
-                        <Image
+                        {product.images[0] && <Image
                             src={isHovered && product.images[1] ? product.images[1] : product.images[0]}
                             alt={product.name}
                             width={500}
                             height={667}
+                            sizes="(min-width: 768px) 25vw, 50vw"
                             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                        />
+                        />}
                     </div>
                 </Link>
             </div>

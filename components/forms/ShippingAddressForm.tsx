@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import Image from '@/components/ui/ProductImage';
 import Link from "next/link";
 import { z } from "zod";
 import { Lock, Smartphone, CheckCircle2, X, AlertCircle, Clock } from "lucide-react";
@@ -346,7 +346,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
             </p>
           </Step>
 
-          <button type="submit" disabled={cart.subtotal === 0 || payState !== "idle"} className="btn btn-dark h-14 w-full text-xs">
+          <button type="submit" disabled={cart.subtotal === 0 || payState !== "idle"} className="btn btn-butter h-14 w-full text-xs">
             {payState === "sending" ? <Loader /> : <><Lock className="h-3.5 w-3.5" /> Pay {formatKES(total)} with M-Pesa</>}
           </button>
         </form>
@@ -435,7 +435,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                   onChange={(e) => setRetryPhone(e.target.value)}
                   className="h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 focus:border-espresso-900 focus:outline-none"
                 />
-                <button onClick={onRetry} disabled={retrying || secondsLeft === 0} className="btn btn-dark mt-4 h-12 w-full">
+                <button onClick={onRetry} disabled={retrying || secondsLeft === 0} className="btn btn-butter mt-4 h-12 w-full">
                   {retrying ? <Loader /> : "Try again"}
                 </button>
                 <p className="mt-3 text-[11px] text-espresso-500">Items held for {holdLabel}</p>
@@ -447,7 +447,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 <Clock className="mx-auto h-12 w-12 text-espresso-500" strokeWidth={1.5} />
                 <h3 className="mt-4 font-display text-3xl text-espresso-900">Time ran out</h3>
                 <p className="mt-2 text-sm text-espresso-700">{message || "This checkout expired before payment. Your bag is still saved."}</p>
-                <button onClick={closeModal} className="btn btn-dark mt-6 h-12 w-full">Check out again</button>
+                <button onClick={closeModal} className="btn btn-butter mt-6 h-12 w-full">Check out again</button>
               </>
             )}
 
@@ -465,9 +465,9 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </p>
                 <div className="mt-6 flex flex-col gap-2">
                   {firstname ? (
-                    <Link href={`/customer/orders/${reference}/details`} className="btn btn-dark">View my order</Link>
+                    <Link href={`/customer/orders/${reference}/details`} className="btn btn-butter">View my order</Link>
                   ) : (
-                    <Link href="/register" className="btn btn-dark">Create an account</Link>
+                    <Link href="/register" className="btn btn-butter">Create an account</Link>
                   )}
                   <Link href="/products" className="btn btn-outline">Continue shopping</Link>
                   <a

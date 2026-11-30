@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
+import Image from '@/components/ui/ProductImage';
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { Minus, Plus, ShoppingBag, Truck, Lock } from "lucide-react";
@@ -86,7 +86,7 @@ function CartPage() {
         <p className="text-sm text-espresso-700">
           {needsAuth ? "Sign in to see your bag." : error ?? "Your bag is unavailable right now."}
         </p>
-        <Link href={needsAuth ? "/sign-in" : "/products"} className="btn btn-dark mt-6">
+        <Link href={needsAuth ? "/sign-in" : "/products"} className="btn btn-butter mt-6">
           {needsAuth ? "Sign in" : "Continue shopping"}
         </Link>
       </div>
@@ -110,7 +110,7 @@ function CartPage() {
             <ShoppingBag strokeWidth={1.25} className="mx-auto h-10 w-10 text-espresso-500" />
             <h2 className="mt-5 font-display text-3xl text-espresso-900">Your bag is empty</h2>
             <p className="mt-2 text-sm text-espresso-600">Find your new favourite cotton set.</p>
-            <Link href="/products" className="btn btn-dark mt-7">Shop pajamas</Link>
+            <Link href="/products" className="btn btn-butter mt-7">Shop pajamas</Link>
           </div>
         ) : (
           <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[1fr_400px]">
@@ -221,11 +221,11 @@ function CartPage() {
 
                 {isAnyOutOfStock ? (
                   <>
-                    <button disabled className="btn btn-dark mt-6 w-full">Checkout</button>
+                    <button disabled className="btn btn-butter mt-6 w-full">Checkout</button>
                     <p className="mt-3 text-center text-xs text-red-600">Remove sold-out items to continue.</p>
                   </>
                 ) : (
-                  <Link href="/checkout" className="btn btn-dark mt-6 w-full">Checkout</Link>
+                  <Link href="/checkout" className="btn btn-butter mt-6 w-full">Checkout</Link>
                 )}
                 <Link href="/products" className="mt-3 block text-center text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">
                   Continue shopping

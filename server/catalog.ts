@@ -1,6 +1,6 @@
 import 'server-only';
 // Reading products from the database, in the shape the storefront expects.
-import type { Prisma, Audience } from '@prisma/client';
+import type { Prisma, Audience, HomeRow } from '@prisma/client';
 import { prisma } from '@/server/db';
 import { sortSizes } from '@/lib/sizes';
 import { releaseExpiredHolds } from './orders';
@@ -100,4 +100,48 @@ export async function findProductBySlug(slug: string) {
 
 export async function listActiveProductSlugs() {
     return prisma.product.findMany({ where: { active: true }, select: { slug: true, updatedAt: true } });
+}
+
+export const HOME_ROW_SIZE = 4;
+
+/** The two home page rows. "New in" is topped up with the newest designs; "Best sellers" only has what the owner picked. */
+export async function homeRows() {
+    const [picks, newest] = await Promise.all([
+        prisma.homePick.findMany({
+            where: { product: { active: true } },
+            orderBy: { position: 'asc' },
+            include: { product: { include: productInclude } },
+        }),
+        prisma.product.findMany({ where: { active: true }, orderBy: { createdAt: 'desc' }, take: HOME_ROW_SIZE * 2, include: productInclude }),
+    ]);
+    const picked = (row: HomeRow) => picks.filter((p) => p.row === row).map((p) => p.product);
+    const newIn = picked('NEW_IN');
+    const rest = newest.filter((n) => !newIn.some((p) => p.id === n.id));
+    return {
+        newIn: [...newIn, ...rest].slice(0, HOME_ROW_SIZE).map(toProductDTO),
+        bestSellers: picked('BEST_SELLERS').slice(0, HOME_ROW_SIZE).map(toProductDTO),
+    };
+}
+
+/** A product photo for each category card on the home page: the owner's choice, or an automatic one (undefined if there is none yet). */
+export async function categoryPhotos() {
+    const chosen = await prisma.categoryCardPhoto.findMany();
+    const rows = await prisma.product.findMany({
+        where: { active: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
+        select: {
+            category: { select: { audience: true } },
+            colours: { orderBy: { position: 'asc' }, select: { images: { orderBy: { position: 'asc' }, select: { url: true } } } },
+        },
+    });
+    const photos = rows.map((r) => ({ audience: r.category.audience, urls: r.colours.flatMap((c) => c.images.map((i) => i.url)) })).filter((r) => r.urls.length);
+    // a chosen photo only counts while a visible product still uses it
+    const visible = new Set(photos.flatMap((p) => p.urls));
+    const choice = (card: string) => chosen.find((c) => c.card === card && visible.has(c.url))?.url;
+    const women = choice('women') ?? photos.find((p) => p.audience === 'WOMEN')?.urls[0];
+    const kids = choice('kids') ?? photos.find((p) => p.audience === 'KIDS')?.urls[0];
+    // "Shop all" uses a different photo from the other two where possible
+    const used = [women, kids];
+    const all = choice('all') ?? photos.flatMap((p) => p.urls).find((u) => !used.includes(u)) ?? photos[0]?.urls[0];
+    return { women, kids, all };
 }

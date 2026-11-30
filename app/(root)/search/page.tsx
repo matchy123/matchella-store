@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import Image from '@/components/ui/ProductImage';
 import { getSearchedItems } from '@/services/search';
 import Pagination from '@/components/ui/Pagination';
 import ProductCard from '@/components/ui/ProductCard';
@@ -185,7 +185,7 @@ export default function SearchPage() {
               )}
               <button
                 onClick={() => runSearch(term)}
-                className="w-full bg-ink-900 py-3 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-white transition-colors hover:bg-ink-700"
+                className="w-full bg-butter py-3 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-espresso-900 transition-colors hover:bg-butter-400"
               >
                 Search for &ldquo;{term.trim()}&rdquo;
               </button>

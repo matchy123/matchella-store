@@ -2,13 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Package, ShoppingBag, ExternalLink, LogOut, Smartphone } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingBag, ExternalLink, LayoutGrid, LogOut, Smartphone } from 'lucide-react';
 import Logo from '@/components/shared/Logo';
 import { adminFetch } from '@/lib/adminApi';
 
 const NAV = [
     { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
     { href: '/admin/products', label: 'Products', icon: Package },
+    { href: '/admin/arrange', label: 'Arrange shop', icon: LayoutGrid },
     { href: '/admin/orders', label: 'Orders', icon: ShoppingBag },
     { href: '/admin/payments', label: 'Payments', icon: Smartphone },
 ];
@@ -23,7 +24,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     }
 
     const link = (active: boolean) =>
-        `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
+        `flex shrink-0 items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-bold transition-colors ${
             active ? 'bg-espresso-900 text-cream' : 'text-espresso-800 hover:bg-oat-200'
         }`;
 

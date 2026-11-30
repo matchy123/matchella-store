@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from '@/components/ui/ProductImage';
 import toast from "react-hot-toast";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import { X, Truck, RefreshCw, Ruler, ChevronDown, Minus, Plus } from "lucide-react";
@@ -295,7 +295,7 @@ function Slugpage({ params: { slug } }: { params: { slug: string } }) {
                                     <Plus className="h-3.5 w-3.5" />
                                 </button>
                             </div>
-                            <button onClick={handleAddToCart} disabled={cannotAdd || loading} className="btn btn-dark h-12 flex-1">
+                            <button onClick={handleAddToCart} disabled={cannotAdd || loading} className="btn btn-butter h-12 flex-1">
                                 {loading ? (
                                     <Loader />
                                 ) : cannotAdd ? (
