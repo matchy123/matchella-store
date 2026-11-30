@@ -118,7 +118,11 @@ Order changed so the owner can enter real products early (admin comes right afte
    orders (to ship → shipped → delivered, or cancel with restock). Protected by `ADMIN_PASSWORD`
    with a signed session cookie. Photos upload straight from the browser to Cloudinary (signed);
    in development without keys, to `public/uploads`.
-6. **Customer accounts**: Auth.js, replacing the demo in-memory sign-in (`server/session.ts`).
+6. ✅ **Customer accounts**: email + password stored in the database (scrypt hashes), 30-day sessions
+   (random token in an httpOnly cookie, only its hash stored), limit of 5 wrong passwords per 15 min.
+   Bag and wishlist follow the account; guest bag, wishlist and orders are merged in on sign-in.
+   Built directly instead of Auth.js (no social login needed yet; Google sign-in can be added later).
+   Still to add: password reset by email (needs an email service, planned for launch).
 7. **Checkout with M-Pesa**: Daraja STK Push, callback, status query. Orders start as
    AWAITING_PAYMENT, and stock is reduced only when Safaricom confirms payment.
 8. **Launch**: Neon database, Vercel hosting, Cloudflare for the domain, analytics, email/SMS notifications.

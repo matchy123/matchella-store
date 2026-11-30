@@ -59,10 +59,10 @@ export default function Navbar() {
         };
     }, []);
 
-    // Load the wishlist once so every heart shows the right state
+    // Load the wishlist (again after signing in or out) so every heart shows the right state
     useEffect(() => {
         useWishlistStore.getState().load();
-    }, []);
+    }, [firstname]);
 
     useEffect(() => {
         const storedFirstname = localStorage.getItem('firstname');

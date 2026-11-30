@@ -18,11 +18,12 @@ export const SignUpFormSchema = z.object({
         .min(5, { message: "Enter a valid email", })
         .regex(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, { message: "Must be a valid email address with  'name@gmail.com' " }),
     password: z.string()
-        .min(6, { message: 'Password must be at least 6 characters long' })
-        .max(50, { message: 'Password must be no more than 50 characters long' })
-        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#_-])[A-Za-z\d@$!%*?&#_-]{6,}$/, {
-            message: 'Password must include at least one uppercase letter, one lowercase letter, one number, and one special character.'
-        })
+        // same rules as the server (server/accounts.ts)
+        .min(8, { message: 'Password must be at least 8 characters long' })
+        .max(100, { message: 'Password must be no more than 100 characters long' })
+        .regex(/[a-z]/, { message: 'Password needs a lowercase letter' })
+        .regex(/[A-Z]/, { message: 'Password needs an uppercase letter' })
+        .regex(/\d/, { message: 'Password needs a number' })
 });
 
 

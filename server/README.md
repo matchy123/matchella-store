@@ -6,7 +6,9 @@ Everything that talks to the database or handles private data lives here.
 - `catalog.ts`: products, filters, search
 - `cart.ts`, `wishlist.ts`: bag and saved items (per browser)
 - `orders.ts`: placing and reading orders
-- `session.ts`: browser id cookie and the temporary demo sign-in
+- `session.ts`: browser id cookie, signed-in customer, whose bag/wishlist to use (`ownerKey`)
+- `accounts.ts`: sign-up, sign-in, merging guest data into the account
+- `passwords.ts`: password hashing (scrypt) · `rate-limit.ts`: limit on wrong passwords
 - `errors.ts`: safe error messages for shoppers
 - `admin-auth.ts`: admin password check and signed 12-hour session cookie
 - `admin-route.ts`: wrapper that makes every /api/admin route require that session

@@ -1,13 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { hashPassword, signInAs, users } from '@/server/session';
+import { signIn } from '@/server/accounts';
+import { errorResponse } from '@/server/errors';
 
-// POST /api/auth/signin  (DEMO: in-memory accounts)
+// POST /api/auth/signin  { email, password }
 export async function POST(req: NextRequest) {
-    const { email, password } = await req.json();
-    const user = users.get(String(email ?? '').trim().toLowerCase());
-    if (!user || user.passwordHash !== hashPassword(String(password ?? ''))) {
-        return NextResponse.json({ message: 'Incorrect email or password' }, { status: 401 });
+    try {
+        const { email, password } = await req.json();
+        const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.ip || 'unknown';
+        const customer = await signIn(email, password, ip);
+        return NextResponse.json({ message: `Welcome back, ${customer.firstName}!`, firstname: customer.firstName });
+    } catch (err) {
+        return errorResponse(err);
     }
-    signInAs(user.email);
-    return NextResponse.json({ message: `Welcome back, ${user.firstname}!`, firstname: user.firstname });
 }

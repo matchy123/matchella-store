@@ -1,8 +1,13 @@
 import { NextResponse } from 'next/server';
-import { signOut } from '@/server/session';
+import { endCustomerSession } from '@/server/session';
+import { errorResponse } from '@/server/errors';
 
 // POST /api/auth/logout
-export function POST() {
-    signOut();
-    return NextResponse.json({ message: 'You have been signed out' });
+export async function POST() {
+    try {
+        await endCustomerSession();
+        return NextResponse.json({ message: 'You have been signed out' });
+    } catch (err) {
+        return errorResponse(err);
+    }
 }

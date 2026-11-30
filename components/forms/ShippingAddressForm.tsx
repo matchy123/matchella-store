@@ -4,7 +4,7 @@ import { Form, FormField, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { z } from "zod";
@@ -16,7 +16,7 @@ import { KENYAN_COUNTIES } from "@/constants/states";
 import { MpesaMark } from "@/components/ui/PaymentMarks";
 import { formatKES } from "@/lib/format";
 import { deliveryFeeFor, deliveryTimeFor } from "@/lib/delivery";
-import { placeOrder } from "@/services/order";
+import { getMe, placeOrder } from "@/services/order";
 import useCartStore from "@/store/cartStore";
 import useFirstNameStore from "@/store/usernameStore";
 import { siteConfig } from "@/lib/site";
@@ -68,6 +68,19 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
       country: "Kenya",
     },
   });
+
+  // Signed-in customers: fill in name and phone from their account
+  useEffect(() => {
+    if (!firstname) return;
+    getMe()
+      .then(({ user }) => {
+        const v = form.getValues();
+        if (!v.firstname) form.setValue("firstname", user.firstname);
+        if (!v.lastname) form.setValue("lastname", user.lastname);
+        if (!v.phonenumber) form.setValue("phonenumber", user.phoneNumber);
+      })
+      .catch(() => {});
+  }, [firstname, form]);
 
   const county = form.watch("state");
   const deliveryFee = deliveryFeeFor(county || "Nairobi", cart.subtotal);

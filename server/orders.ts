@@ -72,7 +72,8 @@ const newReference = () => `MC-${Math.floor(100000 + Math.random() * 900000)}`;
  * TODO (M-Pesa step): create the order as AWAITING_PAYMENT here, and only mark it PAID and
  * reduce stock when Safaricom's callback confirms the payment.
  */
-export async function placeOrder(ownerKey: string, shippingInput: Partial<ShippingInput> | undefined, email?: string) {
+// ownerKey = whose bag to turn into the order; customer = the signed-in account, if any
+export async function placeOrder(ownerKey: string, shippingInput: Partial<ShippingInput> | undefined, customer?: { id: string; email: string } | null) {
     const shipping = validateShipping(shippingInput);
 
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -109,7 +110,8 @@ export async function placeOrder(ownerKey: string, shippingInput: Partial<Shippi
                     data: {
                         reference: newReference(),
                         ownerKey,
-                        email,
+                        customerId: customer?.id,
+                        email: customer?.email,
                         status: 'PAID',
                         paymentStatus: 'PAID',
                         firstName: shipping.firstName.trim(),
@@ -150,12 +152,13 @@ export async function placeOrder(ownerKey: string, shippingInput: Partial<Shippi
     throw new StoreError('Could not create your order. Please try again.', 500);
 }
 
-export async function listOrders(ownerKey: string) {
-    const rows = await prisma.order.findMany({ where: { ownerKey }, orderBy: { createdAt: 'desc' }, include: { items: true } });
+// Orders belonging to a signed-in customer
+export async function listOrders(customerId: string) {
+    const rows = await prisma.order.findMany({ where: { customerId }, orderBy: { createdAt: 'desc' }, include: { items: true } });
     return rows.map(toOrderDTO);
 }
 
-export async function getOrder(ownerKey: string, reference: string) {
-    const row = await prisma.order.findFirst({ where: { ownerKey, reference }, include: { items: true } });
+export async function getOrder(customerId: string, reference: string) {
+    const row = await prisma.order.findFirst({ where: { customerId, reference }, include: { items: true } });
     return row ? toOrderDTO(row) : null;
 }

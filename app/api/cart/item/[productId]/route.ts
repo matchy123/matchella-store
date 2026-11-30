@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { removeFromCart, updateCartQuantity } from '@/server/cart';
 import { errorResponse } from '@/server/errors';
-import { visitorId } from '@/server/session';
+import { ownerKey } from '@/server/session';
 
 type Ctx = { params: { productId: string } };
 
@@ -9,7 +9,7 @@ type Ctx = { params: { productId: string } };
 export async function DELETE(req: NextRequest, { params }: Ctx) {
     try {
         const p = req.nextUrl.searchParams;
-        const cart = await removeFromCart(visitorId(), params.productId, p.get('color') ?? '', p.get('size') ?? '');
+        const cart = await removeFromCart(await ownerKey(), params.productId, p.get('color') ?? '', p.get('size') ?? '');
         return NextResponse.json({ message: 'Removed from your bag', cart });
     } catch (err) {
         return errorResponse(err);
@@ -20,7 +20,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
 export async function PUT(req: NextRequest, { params }: Ctx) {
     try {
         const p = req.nextUrl.searchParams;
-        const cart = await updateCartQuantity(visitorId(), params.productId, p.get('color') ?? '', p.get('size') ?? '', Number(p.get('quantity')));
+        const cart = await updateCartQuantity(await ownerKey(), params.productId, p.get('color') ?? '', p.get('size') ?? '', Number(p.get('quantity')));
         return NextResponse.json({ cart });
     } catch (err) {
         return errorResponse(err);

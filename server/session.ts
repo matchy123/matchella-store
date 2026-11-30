@@ -1,38 +1,52 @@
 import 'server-only';
-// The browser "owner key" cookie (used for bags, wishlists and orders), plus TEMPORARY demo
-// accounts kept in server memory. Demo accounts are replaced by real sign-in in the accounts step.
+// Who is shopping: an anonymous browser id (for guests) and, once signed in, the customer's session.
+import { cache } from 'react';
 import { cookies } from 'next/headers';
-import { createHash, randomUUID } from 'node:crypto';
-
-export type DemoUser = { firstname: string; lastname: string; phoneNumber: string; email: string; passwordHash: string };
-
-const g = globalThis as any;
-export const users: Map<string, DemoUser> = (g.__matchellaUsers ??= new Map());
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { prisma } from './db';
 
 const VISITOR = 'mc_bag';
-const USER = 'mc_user';
-const cookieOpts = { httpOnly: true, sameSite: 'lax' as const, path: '/', maxAge: 60 * 60 * 24 * 30 };
+const SESSION = 'mc_session';
+const SESSION_DAYS = 30;
 
-export const hashPassword = (p: string) => createHash('sha256').update(p).digest('hex');
+const baseCookie = { httpOnly: true, sameSite: 'lax' as const, path: '/', secure: process.env.NODE_ENV === 'production' };
+const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
 
-// One anonymous id per browser: used for the bag, wishlist and orders
+// One anonymous id per browser: used for a guest's bag, wishlist and orders
 export function visitorId(): string {
     const existing = cookies().get(VISITOR)?.value;
     if (existing) return existing;
     const id = randomUUID();
-    cookies().set(VISITOR, id, cookieOpts);
+    cookies().set(VISITOR, id, { ...baseCookie, maxAge: 60 * 60 * 24 * 365 });
     return id;
 }
 
-export function currentUser(): DemoUser | null {
-    const email = cookies().get(USER)?.value;
-    return email ? users.get(email) ?? null : null;
+// The signed-in customer, or null (looked up once per request)
+export const currentCustomer = cache(async () => {
+    const token = cookies().get(SESSION)?.value;
+    if (!token) return null;
+    const session = await prisma.session.findUnique({ where: { tokenHash: sha256(token) }, include: { customer: true } });
+    if (!session || session.expiresAt < new Date()) return null;
+    return session.customer;
+});
+
+// Whose bag and wishlist to use: the account when signed in, otherwise this browser
+export async function ownerKey(): Promise<string> {
+    const customer = await currentCustomer();
+    return customer ? `customer:${customer.id}` : visitorId();
 }
 
-export function signInAs(email: string) {
-    cookies().set(USER, email, cookieOpts);
+export async function startCustomerSession(customerId: string) {
+    const token = randomBytes(32).toString('base64url');
+    const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
+    await prisma.session.create({ data: { tokenHash: sha256(token), customerId, expiresAt } });
+    cookies().set(SESSION, token, { ...baseCookie, expires: expiresAt });
+    // tidy up this customer's expired sessions
+    await prisma.session.deleteMany({ where: { customerId, expiresAt: { lt: new Date() } } });
 }
 
-export function signOut() {
-    cookies().delete(USER);
+export async function endCustomerSession() {
+    const token = cookies().get(SESSION)?.value;
+    if (token) await prisma.session.deleteMany({ where: { tokenHash: sha256(token) } });
+    cookies().delete(SESSION);
 }
