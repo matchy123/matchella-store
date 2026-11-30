@@ -2,11 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Archivo, Instrument_Serif, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
-import WhatsappIcon from "@/components/shared/WhatasappIcon";
 import { Toaster } from 'react-hot-toast'
-import Navbar from "@/components/shared/Navbar";
-import Footer from "@/components/shared/Footer";
-import AnnouncementBar from "@/components/shared/AnnouncementBar";
+import SiteChrome from "@/components/shared/SiteChrome";
 import { siteConfig } from "@/lib/site";
 
 const geistSans = localFont({
@@ -64,10 +61,7 @@ export default function RootLayout({
       <body
         className={`${archivo.variable} ${instrumentSerif.variable} ${geistSans.variable} ${plexMono.variable} flex min-h-screen flex-col bg-cream font-sans text-ink antialiased`}
       >
-        <AnnouncementBar />
-        <Navbar />
-        <div className="flex-1">{children}</div>
-        <WhatsappIcon />
+        <SiteChrome>{children}</SiteChrome>
         <Toaster position="bottom-left" toastOptions={{
           // Global default options
           success: {
@@ -83,7 +77,6 @@ export default function RootLayout({
             },
           },
         }} />
-        <Footer />
       </body>
     </html>
   );

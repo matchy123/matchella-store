@@ -114,8 +114,10 @@ Order changed so the owner can enter real products early (admin comes right afte
    (`prisma/schema.prisma`), sample products in the real size range (`prisma/seed-data.json`).
    Products, bag, wishlist and orders now read and write the database (`server/*`).
    Demo checkout creates a PAID order and reduces stock in one transaction.
-5. **Admin page**: add and edit products, colours, photos (Cloudinary) and stock; manage order status.
-   Protected by an admin password at first.
+5. ✅ **Admin page** (`/admin`): dashboard, products (colours, photos, stock per size, hide or delete),
+   orders (to ship → shipped → delivered, or cancel with restock). Protected by `ADMIN_PASSWORD`
+   with a signed session cookie. Photos upload straight from the browser to Cloudinary (signed);
+   in development without keys, to `public/uploads`.
 6. **Customer accounts**: Auth.js, replacing the demo in-memory sign-in (`server/session.ts`).
 7. **Checkout with M-Pesa**: Daraja STK Push, callback, status query. Orders start as
    AWAITING_PAYMENT, and stock is reduced only when Safaricom confirms payment.

@@ -34,3 +34,12 @@ npm run dev            # start the site at http://localhost:3000
 - `prisma/schema.prisma`: the database design · `prisma/seed-data.json`: sample products
 - `lib/site.ts`: brand settings (WhatsApp, delivery fees, free-delivery threshold)
 - `lib/sizes.json`: size lists (women M–XXL, kids 10–16)
+
+## Admin page
+
+Go to **/admin** and sign in with the `ADMIN_PASSWORD` from your `.env` file.
+There you can add and edit products (colours, photos, stock per size), hide products, and move
+orders from *To ship* to *Shipped* and *Delivered* (or cancel them, which puts the stock back).
+
+Product photos upload to **Cloudinary** once `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` and
+`CLOUDINARY_API_SECRET` are set in `.env`. Without them (development only) photos are saved in `public/uploads/`.

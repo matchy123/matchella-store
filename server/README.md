@@ -8,6 +8,10 @@ Everything that talks to the database or handles private data lives here.
 - `orders.ts`: placing and reading orders
 - `session.ts`: browser id cookie and the temporary demo sign-in
 - `errors.ts`: safe error messages for shoppers
+- `admin-auth.ts`: admin password check and signed 12-hour session cookie
+- `admin-route.ts`: wrapper that makes every /api/admin route require that session
+- `admin-products.ts`, `admin-orders.ts`: what the admin page can change
+- `uploads.ts`: photo uploads (Cloudinary, or public/uploads in development)
 
 Every file starts with `import 'server-only'`, so the build fails if a page or component
 tries to import it. Pages reach this code only through the API routes in `app/api/`.
