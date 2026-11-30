@@ -27,7 +27,7 @@ export default function ContactPage() {
                         href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent('Hi Matchella!')}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="btn btn-dark self-start"
+                        className="btn btn-butter self-start"
                     >
                         <FaWhatsapp className="h-4 w-4" /> WhatsApp us
                     </a>

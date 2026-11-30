@@ -156,7 +156,7 @@ export default function Navbar() {
 
                         <div className="space-y-4 border-t border-espresso-900/10 px-5 py-6">
                             {navigation.pages.map((page) => (
-                                <Link key={page.name} href={page.href} onClick={() => setOpen(false)} className="btn btn-dark w-full">
+                                <Link key={page.name} href={page.href} onClick={() => setOpen(false)} className="btn btn-butter w-full">
                                     {page.name}
                                 </Link>
                             ))}
@@ -264,7 +264,7 @@ export default function Navbar() {
                             )}
                         </Link>
 
-                        <Link href="/products" onClick={closeMenus} className="btn btn-dark btn-sm ml-3 hidden lg:inline-flex">
+                        <Link href="/products" onClick={closeMenus} className="btn btn-butter btn-sm ml-3 hidden lg:inline-flex">
                             Shop now
                         </Link>
                     </div>

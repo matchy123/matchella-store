@@ -105,7 +105,7 @@ export default function AdminOrderPage({ params }: { params: { reference: string
                             onClick={() => setStatus(s)}
                             onBlur={() => s === 'CANCELLED' && setConfirmCancel(false)}
                             disabled={!!busy}
-                            className={`btn ${s === 'CANCELLED' ? (confirmCancel ? 'bg-red-600 text-white' : 'btn-outline text-red-700') : 'btn-dark'}`}
+                            className={`btn ${s === 'CANCELLED' ? (confirmCancel ? 'bg-red-600 text-white' : 'btn-outline text-red-700') : 'btn-butter'}`}
                         >
                             {busy === s ? 'Saving…' : s === 'CANCELLED' && confirmCancel ? 'Tap again to cancel' : ACTION_LABEL[s]}
                         </button>
@@ -181,7 +181,7 @@ export default function AdminOrderPage({ params }: { params: { reference: string
                                 aria-label="Delivery cost in KES"
                                 className="h-10 w-full rounded-xl border border-espresso-900/15 bg-white px-3 text-sm focus:border-espresso-900 focus:outline-none"
                             />
-                            <button disabled={busy === 'delivery'} className="btn btn-dark btn-sm shrink-0">Save</button>
+                            <button disabled={busy === 'delivery'} className="btn btn-butter btn-sm shrink-0">Save</button>
                         </form>
                         <label className="mt-3 flex items-center gap-2 text-sm text-espresso-800">
                             <input type="checkbox" checked={order.deliveryPaid} disabled={busy === 'delivery' || !order.deliveryFee} onChange={(e) => saveDelivery({ deliveryPaid: e.target.checked })} />

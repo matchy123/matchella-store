@@ -29,7 +29,7 @@ export default function AdminProductsPage() {
         <div className="max-w-6xl">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <h1 className="font-wide text-3xl text-espresso-900">Products</h1>
-                <Link href="/admin/products/new" className="btn btn-dark"><Plus className="h-4 w-4" /> Add product</Link>
+                <Link href="/admin/products/new" className="btn btn-butter"><Plus className="h-4 w-4" /> Add product</Link>
             </div>
             {error && <p className="mt-6 text-sm text-red-600">{error}</p>}
 

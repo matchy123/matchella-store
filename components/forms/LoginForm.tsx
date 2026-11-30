@@ -123,7 +123,7 @@ export default function LoginForm({ googleEnabled = false, notice }: { googleEna
                         )}
                     />
 
-                    <button type="submit" disabled={loading} className="btn btn-dark h-12 w-full">
+                    <button type="submit" disabled={loading} className="btn btn-butter h-12 w-full">
                         {loading ? <Loader /> : 'Sign in'}
                     </button>
 

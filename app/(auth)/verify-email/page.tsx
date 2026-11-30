@@ -64,7 +64,7 @@ export default function VerifyEmailPage() {
             </p>
             <label htmlFor="code" className="mb-2 mt-8 block text-xs font-bold text-espresso-900">Code</label>
             <CodeInput value={code} onChange={setCode} />
-            <button type="submit" disabled={loading || code.length !== 6} className="btn btn-dark mt-6 h-12 w-full">
+            <button type="submit" disabled={loading || code.length !== 6} className="btn btn-butter mt-6 h-12 w-full">
                 {loading ? <Loader /> : 'Confirm email'}
             </button>
             <p className="mt-5 text-center text-sm text-espresso-600">

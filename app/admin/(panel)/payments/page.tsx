@@ -107,7 +107,7 @@ export default function AdminPaymentsPage() {
                             />
                         </label>
                     </div>
-                    <button disabled={sending || !mode || !phone} className={`btn ${confirming ? 'bg-red-600 text-white' : 'btn-dark'}`}>
+                    <button disabled={sending || !mode || !phone} className={`btn ${confirming ? 'bg-red-600 text-white' : 'btn-butter'}`}>
                         {sending ? 'Sending…' : confirming ? `Tap again: send a REAL KES ${amount || 0} prompt` : 'Send test prompt'}
                     </button>
                 </form>

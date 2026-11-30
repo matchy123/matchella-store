@@ -27,7 +27,7 @@ function CheckoutPage() {
             <div className="mx-auto max-w-7xl px-4 py-24 text-center sm:px-6 lg:px-10">
                 <h1 className="font-display text-4xl text-espresso-900">{error ?? "Your bag is empty"}</h1>
                 <p className="mt-2 text-sm text-espresso-600">Add a cotton set to your bag to check out.</p>
-                <Link href="/products" className="btn btn-dark mt-7">Shop pajamas</Link>
+                <Link href="/products" className="btn btn-butter mt-7">Shop pajamas</Link>
             </div>
         );
     }

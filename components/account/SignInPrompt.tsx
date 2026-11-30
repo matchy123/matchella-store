@@ -7,7 +7,7 @@ export default function SignInPrompt({ title, text }: { title: string; text: str
             <h2 className="font-display text-3xl text-espresso-900">{title}</h2>
             <p className="mx-auto mt-2 max-w-sm text-sm text-espresso-600">{text}</p>
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-                <Link href="/sign-in" className="btn btn-dark">Sign in</Link>
+                <Link href="/sign-in" className="btn btn-butter">Sign in</Link>
                 <Link href="/register" className="btn btn-outline">Create account</Link>
             </div>
         </div>

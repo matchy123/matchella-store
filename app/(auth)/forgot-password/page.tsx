@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
                 placeholder="you@example.com"
                 className="h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 focus:border-espresso-900 focus:outline-none"
             />
-            <button type="submit" disabled={loading || !email.includes('@')} className="btn btn-dark mt-6 h-12 w-full">
+            <button type="submit" disabled={loading || !email.includes('@')} className="btn btn-butter mt-6 h-12 w-full">
                 {loading ? <Loader /> : 'Send code'}
             </button>
             <p className="mt-5 text-center text-sm text-espresso-600">

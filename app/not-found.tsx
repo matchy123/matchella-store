@@ -11,7 +11,7 @@ export default function NotFound() {
                 We couldn&apos;t find the page you were looking for. It may have moved, or the link may be out of date.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Link href="/products" className="btn btn-dark">Shop pajamas</Link>
+                <Link href="/products" className="btn btn-butter">Shop pajamas</Link>
                 <Link href="/" className="btn btn-outline">Back to home</Link>
             </div>
         </div>

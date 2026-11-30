@@ -66,7 +66,7 @@ function ResetForm() {
             </div>
             <p className="mt-2 text-xs text-espresso-600">At least 8 characters, with an uppercase letter, a lowercase letter and a number.</p>
 
-            <button type="submit" disabled={loading || code.length !== 6 || password.length < 8 || !email} className="btn btn-dark mt-6 h-12 w-full">
+            <button type="submit" disabled={loading || code.length !== 6 || password.length < 8 || !email} className="btn btn-butter mt-6 h-12 w-full">
                 {loading ? <Loader /> : 'Save new password'}
             </button>
             <p className="mt-5 text-center text-sm text-espresso-600">

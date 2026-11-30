@@ -153,7 +153,7 @@ export default function RegisterForm({ googleEnabled = false }: { googleEnabled?
             )}
           />
 
-          <button type="submit" disabled={loading} className="btn btn-dark h-12 w-full">
+          <button type="submit" disabled={loading} className="btn btn-butter h-12 w-full">
             {loading ? <Loader /> : 'Create account'}
           </button>
 

@@ -49,7 +49,7 @@ function WishlistPage() {
                             <Heart strokeWidth={1.25} className="mx-auto h-10 w-10 text-espresso-500" />
                             <h2 className="mt-5 font-display text-3xl text-espresso-900">Nothing saved yet</h2>
                             <p className="mt-2 text-sm text-espresso-600">Tap the heart on any pajama set to save it here.</p>
-                            <Link href="/products" className="btn btn-dark mt-7">Shop pajamas</Link>
+                            <Link href="/products" className="btn btn-butter mt-7">Shop pajamas</Link>
                         </div>
                     ) : (
                         <ul className="grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">

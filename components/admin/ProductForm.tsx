@@ -319,7 +319,7 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
                 )}
                 <div className="flex gap-3">
                     <Link href="/admin/products" className="btn btn-outline">Cancel</Link>
-                    <button type="submit" disabled={saving || !!uploading} className="btn btn-dark min-w-[140px]">
+                    <button type="submit" disabled={saving || !!uploading} className="btn btn-butter min-w-[140px]">
                         {saving ? <Loader /> : editing ? 'Save changes' : 'Add product'}
                     </button>
                 </div>

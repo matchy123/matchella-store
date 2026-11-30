@@ -189,7 +189,7 @@ function ProductFilters(props: ProductFiltersProps) {
                         </button>
                         <button
                             onClick={onClose}
-                            className="rounded-full bg-ink-900 py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-white transition hover:bg-ink-700"
+                            className="rounded-full border border-espresso-900 bg-butter py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-espresso-900 transition hover:bg-butter-400"
                         >
                             Show results
                         </button>

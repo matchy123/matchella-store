@@ -43,7 +43,7 @@ export default function AdminLoginPage() {
                     className="mt-2 h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 focus:border-espresso-900 focus:outline-none"
                 />
                 {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
-                <button type="submit" disabled={loading || !password} className="btn btn-dark mt-6 h-12 w-full">
+                <button type="submit" disabled={loading || !password} className="btn btn-butter mt-6 h-12 w-full">
                     {loading ? <Loader /> : 'Sign in'}
                 </button>
             </form>

@@ -32,7 +32,7 @@ export default function HeroBanner({ image, eyebrow, title, accent, subtitle, ct
                 </h1>
                 {subtitle && <p className="mt-6 max-w-md text-sm leading-relaxed text-espresso-800 sm:text-base">{subtitle}</p>}
                 <div className="mt-8 flex flex-wrap gap-3">
-                    <Link href={cta.href} className="btn btn-dark">{cta.label}</Link>
+                    <Link href={cta.href} className="btn btn-butter">{cta.label}</Link>
                     {secondaryCta && <Link href={secondaryCta.href} className="btn btn-outline bg-cream/70">{secondaryCta.label}</Link>}
                 </div>
             </div>
