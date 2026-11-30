@@ -11,16 +11,19 @@ type Props = {
     secondaryCta?: { label: string; href: string };
 };
 
-// Full-width hero: the image fills the whole width, text sits on the left
+// Full-screen hero: text on the left, photo blended in from the right
 export default function HeroBanner({ image, eyebrow, title, accent, subtitle, cta, secondaryCta }: Props) {
     return (
         // Negative top margin = header height (73px / 81px), so the image runs up behind the transparent header
         <section className="relative -mt-[73px] min-h-svh w-full overflow-hidden bg-butter-100 lg:-mt-[81px]">
-            <Image src={image} alt="" fill priority sizes="100vw" className="object-cover object-center" />
-            {/* soft cream wash on the left so the text stays readable over the image */}
-            <div className="absolute inset-0 bg-gradient-to-r from-cream/90 via-cream/60 to-transparent sm:via-cream/40" />
+            {/* phones: the whole width. Wide screens: the right side, fading into the cream behind the text */}
+            <div className="absolute inset-y-0 right-0 w-full md:w-[64%] md:[mask-image:linear-gradient(to_right,transparent,black_45%)]">
+                <Image src={image} alt="" fill priority quality={90} sizes="(min-width: 768px) 64vw, 100vw" className="object-cover object-[50%_25%]" />
+            </div>
+            {/* light cream wash so the text stays readable; stronger on phones, where the text sits on the photo */}
+            <div className="absolute inset-0 bg-gradient-to-r from-cream/80 via-cream/60 to-cream/30 md:from-cream/60 md:via-cream/15 md:to-transparent md:to-60%" />
             {/* light wash at the top so the logo and menu read clearly over the image */}
-            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-cream/70 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-cream/40 to-transparent" />
 
             <div className="relative mx-auto flex min-h-[inherit] max-w-7xl flex-col justify-center px-4 pb-20 pt-36 sm:px-6 lg:px-10 lg:pt-40">
                 {eyebrow && <p className="eyebrow text-espresso-700">{eyebrow}</p>}
