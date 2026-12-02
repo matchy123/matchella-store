@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { filterColors, filterSizes, sortOptions } from '@/constants/filterSidebar';
 import { Check, X } from 'lucide-react';
+import { colorHex } from "@/lib/colors";
 
 type ProductFiltersProps = {
     colors: string[];
@@ -74,7 +75,7 @@ function FilterGroups({
                                         ? 'border-ink-900 ring-1 ring-ink-900 ring-offset-2'
                                         : 'border-ink-200 hover:border-ink-400'
                                 }`}
-                                style={{ backgroundColor: color.toLowerCase() }}
+                                style={{ backgroundColor: colorHex(color) }}
                             >
                                 {active && (
                                     <Check
@@ -101,7 +102,7 @@ function FilterGroups({
                                 key={size}
                                 aria-pressed={active}
                                 onClick={() => onToggleSize(size)}
-                                className={`min-w-[3rem] border px-3 py-2 text-xs font-medium uppercase tracking-wide transition ${
+                                className={`min-w-[3rem] rounded-full border px-3 py-2 text-xs font-medium uppercase tracking-wide transition ${
                                     active
                                         ? 'border-ink-900 bg-ink-900 text-white'
                                         : 'border-ink-200 text-ink-700 hover:border-ink-900'
@@ -132,7 +133,7 @@ function ProductFilters(props: ProductFiltersProps) {
         <>
             {/* Desktop rail */}
             <aside className="hidden w-60 shrink-0 lg:block">
-                <div className="sticky top-8">
+                <div className="sticky top-28">
                     <div className="flex items-center justify-between">
                         <h2 className="text-[11px] font-semibold uppercase tracking-[0.24em] text-ink-900">
                             Filters
@@ -164,7 +165,7 @@ function ProductFilters(props: ProductFiltersProps) {
                     }`}
                 />
                 <div
-                    className={`absolute left-0 top-0 flex h-full w-[86%] max-w-sm flex-col bg-white shadow-xl transition-transform duration-300 ${
+                    className={`absolute left-0 top-0 flex h-full w-[86%] max-w-sm flex-col bg-cream shadow-xl transition-transform duration-300 ${
                         open ? 'translate-x-0' : '-translate-x-full'
                     }`}
                 >
@@ -182,13 +183,13 @@ function ProductFilters(props: ProductFiltersProps) {
                     <div className="grid grid-cols-2 gap-3 border-t border-ink-100 px-6 py-4">
                         <button
                             onClick={onClearAll}
-                            className="border border-ink-200 py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-ink-700 transition hover:border-ink-900"
+                            className="rounded-full border border-ink-200 py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-ink-700 transition hover:border-ink-900"
                         >
                             Clear
                         </button>
                         <button
                             onClick={onClose}
-                            className="bg-ink-900 py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-white transition hover:bg-ink-700"
+                            className="rounded-full border border-espresso-900 bg-butter py-3 text-[11px] font-semibold uppercase tracking-[0.15em] text-espresso-900 transition hover:bg-butter-400"
                         >
                             Show results
                         </button>

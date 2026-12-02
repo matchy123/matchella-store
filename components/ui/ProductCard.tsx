@@ -2,23 +2,24 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image from '@/components/ui/ProductImage';
 import { FaRegHeart, FaHeart } from "react-icons/fa";
-import { saveProductToFavorite } from "@/services/favoriteProduct";
 import toast from "react-hot-toast";
+import { formatKES } from "@/lib/format";
+import { colorHex } from "@/lib/colors";
+import useWishlistStore from "@/store/favoriteProductStore";
 
 function ProductCard({ product }: { product: Product }) {
     const [isHovered, setIsHovered] = useState(false);
-    const [saved, setSaved] = useState(false);
+    const saved = useWishlistStore((s) => s.savedIds.includes(product._id));
+    const toggle = useWishlistStore((s) => s.toggle);
 
     async function handleSave() {
-        setSaved(true);
         try {
-            const res = await saveProductToFavorite(product._id);
+            const res = await toggle(product._id);
             toast.success(res.message);
-        } catch (error) {
-            setSaved(false);
-            console.log(error);
+        } catch {
+            toast.error("Could not update your wishlist");
         }
     }
 
@@ -31,39 +32,47 @@ function ProductCard({ product }: { product: Product }) {
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
-            <div className="relative overflow-hidden bg-ink-50">
+            <div className="relative overflow-hidden rounded-2xl bg-oat-100">
                 <button
                     onClick={handleSave}
-                    aria-label="Save to wishlist"
+                    aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
                     aria-pressed={saved}
-                    className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 opacity-0 shadow-sm backdrop-blur-sm transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100"
+                    className={`absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-cream/95 shadow-sm transition-opacity duration-300 group-hover:opacity-100 focus-visible:opacity-100 ${
+                        saved ? "opacity-100" : "opacity-100 lg:opacity-0"
+                    }`}
                 >
                     {saved ? (
-                        <FaHeart className="text-ink-900" size={14} />
+                        <FaHeart className="text-espresso-900" size={14} />
                     ) : (
-                        <FaRegHeart className="text-ink-700 hover:text-ink-900" size={14} />
+                        <FaRegHeart className="text-espresso-700 hover:text-espresso-900" size={14} />
                     )}
                 </button>
+                {product.quantity === 0 && (
+                    <span className="absolute left-3 top-3 z-10 rounded-full bg-cream/95 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-espresso-900 shadow-sm">
+                        Sold out
+                    </span>
+                )}
                 <Link href={`/products/${product.slug}`}>
                     <div className="aspect-[3/4] w-full">
-                        <Image
+                        {product.images[0] && <Image
                             src={isHovered && product.images[1] ? product.images[1] : product.images[0]}
                             alt={product.name}
                             width={500}
                             height={667}
-                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                        />
+                            sizes="(min-width: 768px) 25vw, 50vw"
+                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                        />}
                     </div>
                 </Link>
             </div>
 
             <Link href={`/products/${product.slug}`} className="mt-3 block">
-                <h3 className="truncate text-[11px] font-medium uppercase tracking-[0.12em] text-ink-700">
+                <h3 className="line-clamp-2 text-sm font-bold leading-snug text-espresso-900">
                     {product.name}
                 </h3>
             </Link>
-            <p className="mt-1.5 text-sm text-ink-900">
-                ₦{product.price.toLocaleString()}
+            <p className="mt-1 text-sm text-espresso-700">
+                {formatKES(product.price)}
             </p>
 
             {product.colors?.length > 0 && (
@@ -71,8 +80,8 @@ function ProductCard({ product }: { product: Product }) {
                     {product.colors.slice(0, 4).map((color, index) => (
                         <li
                             key={index}
-                            className="h-3 w-3 rounded-full border border-ink-200"
-                            style={{ backgroundColor: color }}
+                            className="h-3.5 w-3.5 rounded-full border border-espresso-900/20"
+                            style={{ backgroundColor: product.swatches?.[color] ?? colorHex(color) }}
                         />
                     ))}
                     {extraColors > 0 && (

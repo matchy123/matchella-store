@@ -10,7 +10,7 @@ function ViewAllProductsPage() {
     return { products: res.data.products ?? [], totalPages: res.data.totalPages ?? 1 };
   }, []);
 
-  return <ProductBrowser fetcher={fetcher} />;
+  return <ProductBrowser fetcher={fetcher} title="Shop all" />;
 }
 
 export default ViewAllProductsPage;

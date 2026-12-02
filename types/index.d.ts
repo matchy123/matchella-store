@@ -12,6 +12,12 @@ interface Product {
     gender: {
         gender: string
     };
+    /** stock for each colour + size */
+    variants?: { color: string; size: string; stock: number }[];
+    /** photos for each colour, e.g. { Sage: [...urls] } */
+    colorImages?: Record<string, string[]>;
+    /** swatch colour for each colour name, e.g. { Sage: "#9CAF88" } */
+    swatches?: Record<string, string>;
 };
 
 interface CartItem {
@@ -33,6 +39,8 @@ interface CartItem {
     quantity: number;
     color: string;
     size: string;
+    /** stock left for this colour + size */
+    stock?: number;
     subtotal: number;
 }
 
@@ -53,15 +61,12 @@ interface ShippingAddress {
     postalCode?: string;
     country: string;
     phoneNumber: string;
+    email?: string;
 }
 
 interface ShippingAddressFormProps {
     onSubmit: (data: ShippingAddress) => void;
 }
-
-type VerifyPaymentContentProps = {
-    reference?: string;
-};
 
 type FieldName = "firstname" | "lastname" | "phonenumber" | "email" | "password";
 

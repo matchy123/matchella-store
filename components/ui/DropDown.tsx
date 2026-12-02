@@ -10,39 +10,29 @@ export default function DropDown({ onNavigate }: { onNavigate?: () => void }) {
     const { setFirstname } = useFirstNameStore();
     const router = useRouter();
 
-    async function HandleLogOut() {
+    async function handleLogOut() {
         onNavigate?.();
         try {
             const res = await LogOut();
-            router.push('/sign-in');
             toast.success(res.message);
-            localStorage.removeItem('firstname');
-            setFirstname('');
-        } catch (error) {
-            console.log(error);
+        } catch {
+            /* sign out locally even if the request fails */
         }
+        localStorage.removeItem('firstname');
+        setFirstname('');
+        router.push('/');
     }
 
-    const item =
-        "block w-full px-4 py-2.5 text-left text-[11px] uppercase tracking-[0.16em] transition-colors";
+    const item = "block w-full px-4 py-2.5 text-left text-sm text-espresso-700 transition-colors hover:bg-butter-100 hover:text-espresso-900";
 
     return (
-        <div className="animate-nav-flyout absolute right-0 top-full mt-3 w-52 border border-ink-100 bg-white shadow-[0_18px_50px_-18px_rgba(17,17,17,0.28)]">
+        <div className="animate-nav-flyout absolute right-0 top-full z-50 mt-3 w-52 overflow-hidden rounded-2xl border border-espresso-900/10 bg-cream shadow-[0_18px_40px_-20px_rgba(62,39,35,0.35)]">
             <ul className="py-2">
-                <li>
-                    <Link href="/customer/orders" onClick={onNavigate} className={`${item} text-ink-500 hover:bg-ink-50 hover:text-ink-900`}>
-                        Your orders
-                    </Link>
-                </li>
-                <li>
-                    <Link href="/customer/wishlist" onClick={onNavigate} className={`${item} text-ink-500 hover:bg-ink-50 hover:text-ink-900`}>
-                        Wishlist
-                    </Link>
-                </li>
-                <li className="mt-1 border-t border-ink-100 pt-1">
-                    <button onClick={HandleLogOut} className={`${item} text-ink-500 hover:bg-ink-50 hover:text-red-600`}>
-                        Log out
-                    </button>
+                <li><Link href="/customer" onClick={onNavigate} className={item}>My account</Link></li>
+                <li><Link href="/customer/orders" onClick={onNavigate} className={item}>Your orders</Link></li>
+                <li><Link href="/customer/wishlist" onClick={onNavigate} className={item}>Wishlist</Link></li>
+                <li className="mt-1 border-t border-espresso-900/10 pt-1">
+                    <button onClick={handleLogOut} className={`${item} hover:text-red-600`}>Sign out</button>
                 </li>
             </ul>
         </div>

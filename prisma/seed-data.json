@@ -1,0 +1,7 @@
+{
+  "_note": "Categories the shop needs. Products are added through the admin page.",
+  "categories": [
+    { "audience": "WOMEN", "slug": "pajama-sets", "name": "Women's Pajama Sets", "position": 0 },
+    { "audience": "KIDS", "slug": "pajama-sets", "name": "Kids' Pajama Sets", "position": 1 }
+  ]
+}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { KENYAN_PHONE_REGEX, KENYAN_PHONE_MESSAGE } from "@/lib/phone";
 
 
 export const shippingFormSchema = z.object({
@@ -11,16 +12,22 @@ export const shippingFormSchema = z.object({
         .max(20, { message: "Lastname must be no more than 20 characters" })
         .regex(/^[a-zA-Z]+$/, { message: "Lastname can only contain letters" }),
     phonenumber: z.string()
-        .min(11, { message: "Phone number must be at least 11 characters" })
-        .max(15, { message: "Phone number must be no more than 15 characters." })
-        .regex(/^\d+$/, { message: "Phone number can only contain digits" }),
+        .transform((v) => v.replace(/\s+/g, ""))
+        .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: KENYAN_PHONE_MESSAGE })),
+    // optional: where we send the order confirmation
+    email: z.union([z.literal(""), z.string().trim().email({ message: "Enter a valid email, or leave it empty" }).max(120)]).optional(),
     city: z.string()
-        .regex(/^[a-zA-Z\s]+$/, { message: "City can only contain letters" }),
+        .regex(/^[a-zA-Z\s'-]+$/, { message: "Town can only contain letters" }),
     country: z.string(),
     state: z.string()
-        .regex(/^[a-zA-Z\s]+$/, { message: "Select State for delivery" }),
+        .regex(/^[a-zA-Z\s'-]+$/, { message: "Select your county" }),
     address: z.string()
-        .regex(/^[a-zA-Z0-9\s,]+$/, { message: "Address can only contain letters, numbers, and commas" }),
+        .regex(/^[a-zA-Z0-9\s,.\-\/#']+$/, { message: "Address contains unsupported characters" }),
+    // the M-Pesa number to pay with (can be different from the delivery phone)
+    payphone: z.string()
+        .transform((v) => v.replace(/\s+/g, ""))
+        .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: "Enter the M-Pesa number to pay with, e.g. 0712 345 678" })),
     postalCode: z.string()
-        .regex(/^\d+$/, { message: "Only Digits Allowed." }),
+        .regex(/^\d{0,5}$/, { message: "Postal code is up to 5 digits" })
+        .optional(),
 });

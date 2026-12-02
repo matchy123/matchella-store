@@ -3,9 +3,9 @@
 import { useCallback } from 'react';
 import { useParams } from 'next/navigation';
 import axiosInstance from '@/lib/axiosInstance';
+import { titleFromSlug } from '@/lib/format';
 import ProductBrowser, { FetchOpts } from '@/components/shared/ProductBrowser';
 
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function CategoryAndGenderProductsPage() {
   const params = useParams();
@@ -23,12 +23,12 @@ function CategoryAndGenderProductsPage() {
   return (
     <ProductBrowser
       fetcher={fetcher}
-      title={cap(category)}
+      title={titleFromSlug(category)}
       breadcrumb={[
         { label: 'Home', href: '/' },
         { label: 'Shop', href: '/products' },
-        { label: cap(gender), href: `/products/collections/${gender}` },
-        { label: cap(category) },
+        { label: titleFromSlug(gender), href: `/products/collections/${gender}` },
+        { label: titleFromSlug(category) },
       ]}
     />
   );

@@ -1,45 +1,45 @@
-import HeroSection from "@/components/ui/HeroSection";
-import GenderGridImage from "@/components/ui/GenderGridImages";
-import ProductSet1 from "@/components/shared/ProductSet1";
-import ProductSet2 from "@/components/shared/ProductSet2";
-import UspStrip from "@/components/shared/UspStrip";
-import FeaturedCategories from "@/components/shared/FeaturedCategories";
+import HeroBanner from "@/components/home/HeroBanner";
+import UspStrip from "@/components/home/UspStrip";
+import ProductRow from "@/components/home/ProductRow";
+import CategoryCards from "@/components/home/CategoryCards";
 import Newsletter from "@/components/shared/Newsletter";
+import { categoryPhotos, homeRows } from "@/server/catalog";
 
-export default function Home() {
+// rebuilt in the background at most once a minute, and straight away when admin saves a change
+export const revalidate = 60;
+
+export default async function Home() {
+  const [photos, rows] = await Promise.all([categoryPhotos(), homeRows()]);
   return (
-    <div className="bg-white">
-      <HeroSection
-        imageUrl="https://www.bolapsd.xyz/cdn/shop/files/88.jpg?v=1788559375&width=2000"
-        eyebrow="New Season"
-        title={"Quiet luxury,\nworn every day"}
-        subtitle="Considered essentials in a restrained palette, made to last and made to layer."
-        ctaLabel="Shop the collection"
-        ctaHref="/products"
+    <>
+      <HeroBanner
+        image="/images/site/hero.jpg"
+        eyebrow="Premium cotton pajamas"
+        title={"Matchella,"}
+        accent="for the softest version of you."
+        subtitle="Made from high-quality, breathable cotton that feels soft from the very first night and only gets better with every wash. Pajama sets for women and kids, now available across Kenya."
+        cta={{ label: "Shop pajamas", href: "/products" }}
+        secondaryCta={{ label: "Shop kids", href: "/products/collections/kids" }}
       />
+
+      <ProductRow eyebrow="Fresh cotton sets, just landed" title="New" accent="in." products={rows.newIn} />
+
+      <CategoryCards
+        eyebrow="Find your fit"
+        title="Shop by"
+        accent="category."
+        cards={[
+          { label: "Women", href: "/products/collections/women", image: photos.women },
+          { label: "Kids", href: "/products/collections/kids", image: photos.kids },
+          { label: "Shop all", href: "/products", image: photos.all },
+        ]}
+      />
+
+      <ProductRow eyebrow="The ones everyone sleeps in" title="Best" accent="sellers." products={rows.bestSellers} />
 
       <UspStrip />
 
-      <ProductSet1 header="Shop the latest" subheader="Men's T-Shirts" />
-
-      <FeaturedCategories />
-
-      <GenderGridImage />
-
-      <HeroSection
-        imageUrl="https://www.bolapsd.xyz/cdn/shop/files/88.jpg?v=1788559375&width=2000"
-        eyebrow="The Edit"
-        title={"Made for\nthe evening"}
-        subtitle="Dresses and gowns with a sculptural line, for the moments that ask for more."
-        ctaLabel="Explore the edit"
-        ctaHref="/products/collections/women/dresses"
-        align="left"
-        height="tall"
-      />
-
-      <ProductSet2 header="Female catalogue" subheader="Dresses & Gowns" />
-
       <Newsletter />
-    </div>
+    </>
   );
 }

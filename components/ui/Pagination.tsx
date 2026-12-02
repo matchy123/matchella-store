@@ -25,7 +25,7 @@ function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) 
     if (totalPages <= 1) return null;
 
     const arrow =
-        'flex h-9 w-9 items-center justify-center border border-ink-200 text-ink-700 transition hover:border-ink-900 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-ink-200 disabled:hover:text-ink-700';
+        'flex h-9 w-9 items-center justify-center rounded-full border border-ink-200 text-ink-700 transition hover:border-ink-900 hover:text-ink-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-ink-200 disabled:hover:text-ink-700';
 
     return (
         <div className="mb-8 mt-16 flex items-center justify-center gap-1.5 text-xs">

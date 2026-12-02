@@ -1,20 +1,21 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import {
-    Dialog,
-    DialogBackdrop,
-    DialogPanel,
-} from '@headlessui/react';
+import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import { Menu as MenuIcon, Search as SearchIcon, ShoppingBag, X as XIcon, Heart, ChevronDownIcon } from 'lucide-react';
 import { navigation } from '@/constants/navigation';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getCart } from '@/services/cart';
 import useCartStore from '@/store/cartStore';
 import useFirstNameStore from '@/store/usernameStore';
+import useWishlistStore from '@/store/favoriteProductStore';
+import { getMe } from '@/services/order';
 import DropDown from '../ui/DropDown';
 import ProductDropdown from '../ui/ProductDropdown';
+import Logo from './Logo';
 
+const navText = 'text-[11px] font-bold uppercase tracking-[0.14em]';
 
 export default function Navbar() {
     const [open, setOpen] = useState(false)
@@ -26,6 +27,17 @@ export default function Navbar() {
     const [openCategory, setOpenCategory] = useState<string | null>(null);
     const navRef = useRef<HTMLElement | null>(null);
 
+    // On the home page the header floats transparently over the hero until you scroll
+    const pathname = usePathname();
+    const [scrolled, setScrolled] = useState(false);
+    useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 24);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+    const overHero = pathname === '/' && !scrolled && !open;
+
     function closeMenus() {
         setShowUserMenu(false);
         setOpenCategory(null);
@@ -34,9 +46,7 @@ export default function Navbar() {
     // Close desktop menus on outside click or Escape
     useEffect(() => {
         function handlePointer(event: MouseEvent) {
-            if (navRef.current && !navRef.current.contains(event.target as Node)) {
-                closeMenus();
-            }
+            if (navRef.current && !navRef.current.contains(event.target as Node)) closeMenus();
         }
         function handleKey(event: KeyboardEvent) {
             if (event.key === 'Escape') closeMenus();
@@ -49,16 +59,35 @@ export default function Navbar() {
         };
     }, []);
 
+    // Load the wishlist (again after signing in or out) so every heart shows the right state
+    useEffect(() => {
+        useWishlistStore.getState().load();
+    }, [firstname]);
+
+    // Who is signed in: show the remembered name straight away, then confirm with the server
+    // (this also picks up sign-ins that happened elsewhere, e.g. coming back from Google)
     useEffect(() => {
         const storedFirstname = localStorage.getItem('firstname');
         if (storedFirstname) setFirstname(storedFirstname);
+        getMe()
+            .then(({ user }) => {
+                localStorage.setItem('firstname', user.firstname);
+                setFirstname(user.firstname);
+            })
+            .catch((err) => {
+                if (err?.response?.status === 401) {
+                    localStorage.removeItem('firstname');
+                    setFirstname('');
+                }
+            });
+    }, [setFirstname]);
 
+    useEffect(() => {
         async function fetchCart() {
             try {
                 const res = await getCart();
                 useCartStore.getState().setGlobalCart(res.cart);
-            } catch (error) {
-                console.error(error);
+            } catch {
                 setGlobalCart({ items: [], subtotal: 0, deliveryFee: 0, totalPrice: 0 });
             }
         }
@@ -75,46 +104,46 @@ export default function Navbar() {
         setShowUserMenu((prev) => !prev);
     }
 
+    const iconLink = 'relative p-2 text-espresso-900 transition-colors hover:text-espresso-500';
+
     return (
-        <div className="sticky top-0 z-50 w-full bg-white">
+        <div
+            className={`sticky top-0 z-50 w-full transition-colors duration-300 ${
+                overHero ? 'bg-transparent' : 'bg-cream/95 backdrop-blur supports-[backdrop-filter]:bg-cream/85'
+            }`}
+        >
             {/* Mobile slide-over menu */}
             <Dialog open={open} onClose={setOpen} className="relative z-50 lg:hidden">
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-ink-900/30 transition-opacity duration-300 ease-linear data-[closed]:opacity-0"
+                    className="fixed inset-0 bg-espresso-950/40 transition-opacity duration-300 ease-linear data-[closed]:opacity-0"
                 />
-
                 <div className="fixed inset-0 z-50 flex">
                     <DialogPanel
                         transition
-                        className="relative flex w-full max-w-xs transform flex-col overflow-y-auto bg-white transition duration-300 ease-in-out data-[closed]:-translate-x-full"
+                        className="relative flex w-full max-w-xs transform flex-col overflow-y-auto bg-cream transition duration-300 ease-in-out data-[closed]:-translate-x-full"
                     >
-                        <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4">
-                            <span className="font-display text-xl font-medium tracking-[0.02em] text-ink-900">Celestique</span>
-                            <button
-                                type="button"
-                                onClick={() => setOpen(false)}
-                                className="-mr-1.5 p-1.5 text-ink-500 hover:text-ink-900"
-                            >
+                        <div className="flex items-center justify-between border-b border-espresso-900/10 px-5 py-4">
+                            <Link href="/" onClick={() => setOpen(false)} aria-label="Matchella home">
+                                <Logo className="h-14 w-auto" />
+                            </Link>
+                            <button type="button" onClick={() => setOpen(false)} className="-mr-1.5 p-1.5 text-espresso-900">
                                 <span className="sr-only">Close menu</span>
                                 <XIcon aria-hidden="true" strokeWidth={1.5} className="size-6" />
                             </button>
                         </div>
 
-                        {/* Categories */}
                         <div className="px-5 py-6">
                             {navigation.categories.map((category) => (
-                                <div key={category.id} className="mb-7 last:mb-0">
-                                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-900">
-                                        {category.name}
-                                    </p>
-                                    <ul className="mt-4 flex flex-col space-y-3.5">
+                                <div key={category.id} className="mb-8 last:mb-0">
+                                    <p className="font-wide text-base text-espresso-900">{category.name}</p>
+                                    <ul className="mt-3 flex flex-col space-y-3">
                                         {category.sections.flatMap((section) => section.items).map((item) => (
                                             <li key={item.href}>
                                                 <Link
                                                     href={item.href}
                                                     onClick={() => setOpen(false)}
-                                                    className="text-sm text-ink-500 transition-colors hover:text-ink-900"
+                                                    className="text-sm text-espresso-700 transition-colors hover:text-espresso-900"
                                                 >
                                                     {item.name}
                                                 </Link>
@@ -125,40 +154,26 @@ export default function Navbar() {
                             ))}
                         </div>
 
-                        {/* Pages */}
-                        <div className="space-y-4 border-t border-ink-100 px-5 py-6">
+                        <div className="space-y-4 border-t border-espresso-900/10 px-5 py-6">
                             {navigation.pages.map((page) => (
-                                <Link
-                                    key={page.name}
-                                    href={page.href}
-                                    onClick={() => setOpen(false)}
-                                    className="block text-[11px] font-semibold uppercase tracking-[0.22em] text-ink-900"
-                                >
+                                <Link key={page.name} href={page.href} onClick={() => setOpen(false)} className="btn btn-butter w-full">
                                     {page.name}
                                 </Link>
                             ))}
                         </div>
 
-                        {/* Account */}
-                        <div className="mt-auto space-y-4 border-t border-ink-100 px-5 py-6 text-sm">
+                        <div className="mt-auto space-y-4 border-t border-espresso-900/10 px-5 py-6 text-sm">
                             {firstname ? (
                                 <>
-                                    <p className="text-[11px] uppercase tracking-[0.2em] text-ink-400">Hi, {firstname}</p>
-                                    <Link href="/customer/orders" onClick={() => setOpen(false)} className="block text-ink-700 hover:text-ink-900">
-                                        Your orders
-                                    </Link>
-                                    <Link href="/customer/wishlist" onClick={() => setOpen(false)} className="block text-ink-700 hover:text-ink-900">
-                                        Wishlist
-                                    </Link>
+                                    <p className="eyebrow">Hi, {firstname}</p>
+                                    <Link href="/customer" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">My account</Link>
+                                    <Link href="/customer/orders" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Your orders</Link>
+                                    <Link href="/customer/wishlist" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Wishlist</Link>
                                 </>
                             ) : (
                                 <>
-                                    <Link href="/sign-in" onClick={() => setOpen(false)} className="block text-ink-700 hover:text-ink-900">
-                                        Sign in
-                                    </Link>
-                                    <Link href="/register" onClick={() => setOpen(false)} className="block text-ink-700 hover:text-ink-900">
-                                        Register
-                                    </Link>
+                                    <Link href="/sign-in" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Sign in</Link>
+                                    <Link href="/register" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Create an account</Link>
                                 </>
                             )}
                         </div>
@@ -166,137 +181,92 @@ export default function Navbar() {
                 </div>
             </Dialog>
 
-            <header className="relative border-t border-ink-100 bg-white">
-                <nav ref={navRef} aria-label="Top" className="mx-auto max-w-full px-3 sm:px-6 lg:px-10">
-                    {/* Main row */}
-                    <div className="relative flex h-16 items-center justify-between border-b border-ink-100 lg:h-20">
-                        {/* Left: menu (mobile / tablet only) */}
-                        <div className="flex flex-1 items-center lg:flex-none">
-                            <button
-                                type="button"
-                                onClick={() => setOpen(true)}
-                                className="relative -ml-1.5 inline-flex items-center gap-2 p-1.5 text-ink-900 lg:hidden"
-                            >
-                                <span className="absolute -inset-0.5" />
-                                <MenuIcon aria-hidden="true" strokeWidth={1.5} className="size-6" />
-                                <span className="hidden text-[11px] font-semibold uppercase tracking-[0.22em] sm:inline">
-                                    Menu
-                                </span>
-                            </button>
-                        </div>
-
-                        {/* Center: wordmark */}
-                        <div className="pointer-events-none absolute inset-x-0 flex justify-center">
-                            <Link href="/" onClick={closeMenus} className="pointer-events-auto">
-                                <h1 className="font-display text-2xl font-medium tracking-[0.02em] text-ink-900 sm:text-3xl lg:text-[2rem]">
-                                    Celestique
-                                </h1>
-                            </Link>
-                        </div>
-
-                        {/* Right: actions */}
-                        <div className="flex flex-1 items-center justify-end lg:flex-none">
-                            <div className="relative hidden lg:flex">
-                                {firstname ? (
-                                    <button
-                                        onClick={toggleUserMenu}
-                                        className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-600 outline-none transition-colors hover:text-ink-900"
-                                    >
-                                        Hi, {firstname}
-                                        <ChevronDownIcon
-                                            className={`h-4 w-4 transition-transform duration-200 ${showUserMenu ? 'rotate-180' : ''}`}
-                                        />
-                                    </button>
-                                ) : (
-                                    <Link
-                                        href="/sign-in"
-                                        className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-600 hover:text-ink-900"
-                                    >
-                                        Sign in
-                                    </Link>
-                                )}
-                                {showUserMenu && firstname && <DropDown onNavigate={closeMenus} />}
-                            </div>
-
-                            <div className="hidden lg:ml-6 lg:flex lg:items-center">
-                                <img
-                                    alt="Nigeria"
-                                    src="https://flagcdn.com/w320/ng.png"
-                                    className="block h-auto w-5 shrink-0"
-                                />
-                                <span aria-hidden="true" className="ml-6 h-5 w-px bg-ink-200" />
-                            </div>
-
-                            <div className="flex lg:ml-5">
-                                <Link href="/customer/wishlist" onClick={closeMenus} className="p-1.5 text-ink-900 hover:text-ink-500 lg:p-2">
-                                    <span className="sr-only">Wishlist</span>
-                                    <Heart aria-hidden="true" strokeWidth={1.5} className="size-5 lg:size-[1.375rem]" />
-                                </Link>
-                            </div>
-
-                            <div className="flex">
-                                <Link href="/search" onClick={closeMenus} className="p-1.5 text-ink-900 hover:text-ink-500 lg:p-2">
-                                    <span className="sr-only">Search</span>
-                                    <SearchIcon aria-hidden="true" strokeWidth={1.5} className="size-5 lg:size-[1.375rem]" />
-                                </Link>
-                            </div>
-
-                            <div className="flow-root">
-                                <Link href="/cart" onClick={closeMenus} className="group relative flex items-center p-1.5 text-ink-900 lg:p-2">
-                                    <ShoppingBag aria-hidden="true" strokeWidth={1.5} className="size-5 group-hover:text-ink-500 lg:size-[1.375rem]" />
-                                    {cartItemCount > 0 && (
-                                        <span className="absolute -right-1 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-ink-900 px-1 text-[9px] font-semibold leading-none text-white lg:text-[10px]">
-                                            {cartItemCount}
-                                        </span>
-                                    )}
-                                </Link>
-                            </div>
-                        </div>
+            <header className={`border-b transition-colors duration-300 ${overHero ? 'border-transparent' : 'border-espresso-900/10'}`}>
+                <nav ref={navRef} aria-label="Top" className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-20 lg:px-10">
+                    {/* Left: menu button (mobile) + wordmark */}
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setOpen(true)}
+                            className="-ml-1.5 p-1.5 text-espresso-900 lg:hidden"
+                        >
+                            <span className="sr-only">Open menu</span>
+                            <MenuIcon aria-hidden="true" strokeWidth={1.5} className="size-6" />
+                        </button>
+                        <Link href="/" onClick={closeMenus} aria-label="Matchella home" className="shrink-0">
+                            <Logo priority className="h-14 w-auto lg:h-16" />
+                        </Link>
                     </div>
 
-                    {/* Category bar */}
-                    <div className="hidden border-b border-ink-100 lg:block">
-                        <ul className="flex items-center justify-center gap-x-10 py-3.5 text-[11px] font-medium uppercase tracking-[0.22em] text-ink-800">
-                            {navigation.categories.map((category) => {
-                                const links = category.sections.flatMap((section) =>
-                                    section.items.map((item) => ({ name: item.name, href: item.href }))
-                                );
-                                const isOpen = openCategory === category.id;
-                                return (
-                                    <li key={category.id} className="relative">
-                                        <button
-                                            onClick={() => toggleCategory(category.id)}
-                                            aria-expanded={isOpen}
-                                            className={`inline-flex items-center gap-1 uppercase transition-colors ${isOpen ? 'text-ink-500' : 'hover:text-ink-500'}`}
-                                        >
-                                            {category.name}
-                                            <ChevronDownIcon
-                                                className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
-                                            />
-                                        </button>
-                                        {isOpen && (
-                                            <div className="absolute left-1/2 top-full z-40 -translate-x-1/2 pt-3">
-                                                <div className="animate-nav-flyout">
-                                                    <ProductDropdown links={links} onNavigate={closeMenus} />
-                                                </div>
-                                            </div>
-                                        )}
-                                    </li>
-                                );
-                            })}
-
-                            {navigation.pages.map((page) => (
-                                <li key={page.name}>
-                                    <Link
-                                        href={page.href}
-                                        onClick={closeMenus}
-                                        className="link-underline hover:text-ink-500"
+                    {/* Centre: categories (desktop) */}
+                    <ul className={`hidden items-center gap-x-8 text-espresso-900 lg:flex ${navText}`}>
+                        {navigation.categories.map((category) => {
+                            const links = category.sections.flatMap((section) =>
+                                section.items.map((item) => ({ name: item.name, href: item.href }))
+                            );
+                            const isOpen = openCategory === category.id;
+                            return (
+                                <li key={category.id} className="relative">
+                                    <button
+                                        onClick={() => toggleCategory(category.id)}
+                                        aria-expanded={isOpen}
+                                        className={`inline-flex items-center gap-1 uppercase transition-colors ${isOpen ? 'text-espresso-500' : 'hover:text-espresso-500'}`}
                                     >
-                                        {page.name}
-                                    </Link>
+                                        {category.name}
+                                        <ChevronDownIcon className={`h-3.5 w-3.5 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
+                                    </button>
+                                    {isOpen && (
+                                        <div className="absolute left-1/2 top-full z-40 -translate-x-1/2 pt-4">
+                                            <div className="animate-nav-flyout">
+                                                <ProductDropdown links={links} onNavigate={closeMenus} />
+                                            </div>
+                                        </div>
+                                    )}
                                 </li>
-                            ))}
-                        </ul>
+                            );
+                        })}
+                    </ul>
+
+                    {/* Right: account + icons */}
+                    <div className="flex items-center">
+                        <div className="relative mr-3 hidden lg:flex">
+                            {firstname ? (
+                                <button
+                                    onClick={toggleUserMenu}
+                                    className={`inline-flex items-center gap-1 text-espresso-900 outline-none hover:text-espresso-500 ${navText}`}
+                                >
+                                    Hi, {firstname}
+                                    <ChevronDownIcon className={`h-4 w-4 transition-transform duration-200 ${showUserMenu ? 'rotate-180' : ''}`} />
+                                </button>
+                            ) : (
+                                <Link href="/sign-in" className={`text-espresso-900 hover:text-espresso-500 ${navText}`}>
+                                    Sign in
+                                </Link>
+                            )}
+                            {showUserMenu && firstname && <DropDown onNavigate={closeMenus} />}
+                        </div>
+
+                        <Link href="/search" onClick={closeMenus} className={iconLink}>
+                            <span className="sr-only">Search</span>
+                            <SearchIcon aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                        </Link>
+                        <Link href="/customer/wishlist" onClick={closeMenus} className={`${iconLink} hidden sm:block`}>
+                            <span className="sr-only">Wishlist</span>
+                            <Heart aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                        </Link>
+                        <Link href="/cart" onClick={closeMenus} className={iconLink}>
+                            <span className="sr-only">Bag</span>
+                            <ShoppingBag aria-hidden="true" strokeWidth={1.75} className="size-5" />
+                            {cartItemCount > 0 && (
+                                <span className="absolute right-0 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-butter px-1 text-[9px] font-bold leading-none text-espresso-900">
+                                    {cartItemCount}
+                                </span>
+                            )}
+                        </Link>
+
+                        <Link href="/products" onClick={closeMenus} className="btn btn-butter btn-sm ml-3 hidden lg:inline-flex">
+                            Shop now
+                        </Link>
                     </div>
                 </nav>
             </header>

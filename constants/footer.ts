@@ -1,58 +1,39 @@
-export const FooterSections = [
+import { siteConfig } from '@/lib/site';
+
+type FooterLink = { href: string; label: string; external?: boolean };
+
+export const FooterSections: { title: string; links: FooterLink[] }[] = [
     {
-        title: 'About Us',
+        title: 'Shop',
         links: [
-            { href: '#', label: 'About' },
-            { href: '#', label: 'Contact' },
-            { href: '#', label: 'FAQ' },
+            { href: '/products/collections/women', label: 'Women' },
+            { href: '/products/collections/kids', label: 'Kids' },
+            { href: '/products', label: 'Shop All' },
         ],
     },
     {
-        title: 'Customer Service',
+        title: 'Help',
         links: [
-            { href: '#', label: 'Shipping Policy' },
-            { href: '#', label: 'Return Policy' },
-            { href: '#', label: 'Terms of Service' },
+            { href: '/delivery', label: 'Delivery & Fees' },
+            { href: '/exchanges', label: 'Exchanges & Returns' },
+            { href: '/size-guide', label: 'Size Guide' },
+            { href: '/faq', label: 'FAQ' },
         ],
     },
     {
-        title: 'Stay Connected',
+        title: 'About',
         links: [
-            {
-                href: '#',
-                label: 'Facebook',
-                external: true,
-            },
-            {
-                href: '#',
-                label: 'Instagram',
-                external: true,
-            },
-            {
-                href: '#',
-                label: 'Twitter',
-                external: true,
-            },
+            { href: '/about', label: 'Our Story' },
+            { href: '/contact', label: 'Contact Us' },
+            { href: '/terms', label: 'Terms of Service' },
         ],
     },
     {
-        title: 'Need Help?',
+        title: 'Follow',
         links: [
-            {
-                href: '/search',
-                label: 'Search Products',
-                external: true,
-            },
-            {
-                href: '#',
-                label: 'Refund Policy',
-                external: true,
-            },
-            {
-                href: '#',
-                label: 'Delivery Information',
-                external: true,
-            },
+            { href: siteConfig.social.instagram, label: 'Instagram', external: true },
+            { href: siteConfig.social.tiktok, label: 'TikTok', external: true },
+            { href: `https://wa.me/${siteConfig.whatsappNumber}`, label: 'WhatsApp', external: true },
         ],
     },
 ];

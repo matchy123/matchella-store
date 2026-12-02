@@ -1,5 +1,4 @@
 'use client';
-import { Button } from "@/components/ui/button";
 import { Form, FormField, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -14,12 +13,13 @@ import { z } from "zod";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import useFirstNameStore from "@/store/usernameStore";
+import GoogleButton, { OrDivider } from "./GoogleButton";
 
 const inputBase =
-  "h-11 w-full rounded-none border border-ink-200 bg-white px-3.5 text-sm text-ink-900 shadow-none transition-colors placeholder:text-ink-400 focus-visible:border-ink-900 focus-visible:ring-0";
-const labelClass = "mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500";
+  "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0";
+const labelClass = "mb-2 block text-xs font-bold text-espresso-900";
 
-export default function RegisterForm() {
+export default function RegisterForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,7 +44,8 @@ export default function RegisterForm() {
       localStorage.setItem('firstname', firstname);
       setFirstname(firstname);
       form.reset();
-      router.push('/');
+      // next: confirm the email with the 6-digit code we just sent
+      router.push('/verify-email');
       toast.success(message);
     } catch (error: any) {
       const errorMessage =
@@ -58,16 +59,21 @@ export default function RegisterForm() {
   const textFields: { name: FieldName; label: string; placeholder: string; type: string }[] = [
     { name: "firstname", label: "First name", placeholder: "Jane", type: "text" },
     { name: "lastname", label: "Last name", placeholder: "Doe", type: "text" },
-    { name: "phonenumber", label: "Phone number", placeholder: "0801 234 5678", type: "tel" },
+    { name: "phonenumber", label: "Phone number", placeholder: "0712 345 678", type: "tel" },
     { name: "email", label: "Email", placeholder: "you@example.com", type: "text" },
   ];
 
   return (
     <div>
-      <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900">
-        Create account
-      </h1>
-      <p className="mt-2 text-sm text-ink-500">Start shopping with Celestique and enjoy member deals.</p>
+      <p className="eyebrow">Join Matchella</p>
+      <h1 className="mt-2 font-display text-4xl text-espresso-900">Create account</h1>
+      <p className="mt-2 text-sm text-espresso-600">Track your orders, save your favourite sets and check out faster.</p>
+      {googleEnabled && (
+        <div className="mt-8">
+          <GoogleButton label="Sign up with Google" />
+          <OrDivider />
+        </div>
+      )}
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-5">
@@ -147,17 +153,13 @@ export default function RegisterForm() {
             )}
           />
 
-          <Button
-            type="submit"
-            disabled={loading}
-            className="h-12 w-full rounded-none bg-ink-900 text-[11px] font-semibold uppercase tracking-[0.16em] text-white hover:bg-ink-700"
-          >
+          <button type="submit" disabled={loading} className="btn btn-butter h-12 w-full">
             {loading ? <Loader /> : 'Create account'}
-          </Button>
+          </button>
 
-          <p className="text-center text-sm text-ink-500">
+          <p className="text-center text-sm text-espresso-600">
             Already have an account?{' '}
-            <Link className="text-ink-900 underline underline-offset-4 hover:text-ink-500" href="/sign-in">
+            <Link className="font-bold text-espresso-900 underline underline-offset-4" href="/sign-in">
               Sign in
             </Link>
           </p>

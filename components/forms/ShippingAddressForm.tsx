@@ -1,21 +1,29 @@
 'use client';
 
-import { Button } from "@/components/ui/button";
 import { Form, FormField, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, Controller } from "react-hook-form";
-import { useState } from "react";
-import Loader from "../ui/loaders/Loader";
-import { shippingFormSchema } from "@/lib/shippingSchema";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Image from '@/components/ui/ProductImage';
+import Link from "next/link";
 import { z } from "zod";
-import { useRouter } from "next/navigation";
-import { initializePayment } from "@/services/paystack";
-import { NIGERIAN_STATES } from "@/constants/states";
-import { CiDeliveryTruck } from "react-icons/ci";
-import { FaLock } from "react-icons/fa";
-import Image from "next/image";
-import PaymentMarks, { PaystackMark } from "@/components/ui/PaymentMarks";
+import { Lock, Smartphone, CheckCircle2, X, AlertCircle, Clock } from "lucide-react";
+import Loader from "../ui/loaders/Loader";
+import LoaderDark from "../ui/loaders/LoaderDark";
+import { shippingFormSchema } from "@/lib/shippingSchema";
+import { KENYAN_COUNTIES } from "@/constants/states";
+import { MpesaMark } from "@/components/ui/PaymentMarks";
+import { formatKES } from "@/lib/format";
+import { deliveryFeeFor, deliveryTimeFor } from "@/lib/delivery";
+import { KENYAN_PHONE_REGEX } from "@/lib/phone";
+import { getMe } from "@/services/order";
+import { checkoutStatus, retryCheckout, startCheckout } from "@/services/checkout";
+import { getCart } from "@/services/cart";
+import useCartStore from "@/store/cartStore";
+import useFirstNameStore from "@/store/usernameStore";
+import { siteConfig } from "@/lib/site";
+import toast from "react-hot-toast";
 import {
   Select,
   SelectContent,
@@ -25,145 +33,225 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const inputBase =
-  "h-11 w-full rounded-none border border-ink-200 bg-white px-3.5 text-sm text-ink-900 shadow-none transition-colors placeholder:text-ink-400 focus-visible:border-ink-900 focus-visible:ring-0";
-const labelClass = "mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500";
+type FormValues = z.infer<typeof shippingFormSchema>;
+type PayState = "idle" | "sending" | "waiting" | "failed" | "expired" | "paid";
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
+const inputBase =
+  "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0";
+const labelClass = "mb-2 block text-xs font-bold text-espresso-900";
+
+function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
-    <h2 className="border-b border-ink-100 pb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">
-      {children}
-    </h2>
+    <section className="rounded-3xl border border-espresso-900/10 bg-white/60 p-5 sm:p-7">
+      <h2 className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">
+        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-espresso-900 text-[11px] text-cream">{n}</span>
+        {title}
+      </h2>
+      <div className="mt-6 space-y-5">{children}</div>
+    </section>
   );
 }
 
-export default function ShippingAddressForm({ cart }: { cart: Cart }) {
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
+const apiError = (err: any, fallback: string) => err?.response?.data?.message || fallback;
 
-  const form = useForm<z.infer<typeof shippingFormSchema>>({
+export default function ShippingAddressForm({ cart }: { cart: Cart }) {
+  const [payState, setPayState] = useState<PayState>("idle");
+  const [reference, setReference] = useState("");
+  const [message, setMessage] = useState("");
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const [holdUntil, setHoldUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  const [retryPhone, setRetryPhone] = useState("");
+  const [retrying, setRetrying] = useState(false);
+  const { setGlobalCart } = useCartStore();
+  const { firstname } = useFirstNameStore();
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const form = useForm<FormValues>({
     resolver: zodResolver(shippingFormSchema),
     defaultValues: {
       firstname: "",
       lastname: "",
       phonenumber: "",
+      payphone: "",
+      email: "",
       address: "",
       city: "",
       state: "",
       postalCode: "",
-      country: "Nigeria",
+      country: "Kenya",
     },
   });
 
-  const onSubmit = async (values: z.infer<typeof shippingFormSchema>) => {
-    if (!cart.totalPrice) {
-      return alert("Total price is missing. Please make an order.");
-    }
-    setLoading(true);
-    const shippingAddress = {
-      firstName: values.firstname,
-      lastName: values.lastname,
-      phoneNumber: values.phonenumber,
-      address: values.address,
-      city: values.city,
-      state: values.state,
-      postalCode: values.postalCode,
-      country: "Nigeria",
-    };
+  // Signed-in customers: fill in name and phone from their account
+  useEffect(() => {
+    if (!firstname) return;
+    getMe()
+      .then(({ user }) => {
+        const v = form.getValues();
+        if (!v.firstname) form.setValue("firstname", user.firstname);
+        if (!v.lastname) form.setValue("lastname", user.lastname);
+        if (!v.phonenumber && user.phoneNumber) form.setValue("phonenumber", user.phoneNumber);
+        if (!v.email && user.email) form.setValue("email", user.email);
+      })
+      .catch(() => {});
+  }, [firstname, form]);
+
+  const county = form.watch("state");
+  const deliveryFee = deliveryFeeFor(county, cart.subtotal); // 0 = free, null = confirmed after ordering
+  const total = cart.subtotal; // delivery is paid separately
+  const payPhone = form.watch("payphone");
+
+  // countdown for the 5-minute hold
+  useEffect(() => {
+    if (payState !== "waiting" && payState !== "failed") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [payState]);
+
+  const stopPolling = () => {
+    if (pollRef.current) clearTimeout(pollRef.current);
+    pollRef.current = null;
+  };
+
+  const poll = useCallback(
+    (ref: string) => {
+      stopPolling();
+      pollRef.current = setTimeout(async () => {
+        try {
+          const s = await checkoutStatus(ref);
+          setMessage(s.message);
+          if (s.holdUntil) setHoldUntil(new Date(s.holdUntil).getTime());
+          if (s.state === "paid") {
+            setReceipt(s.receipt ?? null);
+            setPayState("paid");
+            getCart().then((res) => setGlobalCart(res.cart)).catch(() => {});
+            return;
+          }
+          if (s.state === "failed") return setPayState("failed");
+          if (s.state === "expired") return setPayState("expired");
+        } catch {
+          /* network hiccup: keep trying */
+        }
+        poll(ref);
+      }, 3000);
+    },
+    [setGlobalCart]
+  );
+
+  useEffect(() => stopPolling, []);
+
+  const onSubmit = async (values: FormValues) => {
+    setPayState("sending");
     try {
-      const { data } = await initializePayment(cart.totalPrice, shippingAddress);
-      if (data.authorization_url) {
-        router.push(data.authorization_url);
+      const res = await startCheckout(
+        {
+          firstName: values.firstname,
+          lastName: values.lastname,
+          phoneNumber: values.phonenumber,
+          address: values.address,
+          city: values.city,
+          state: values.state,
+          postalCode: values.postalCode,
+          country: "Kenya",
+          email: values.email || undefined,
+        },
+        values.payphone
+      );
+      setReference(res.reference);
+      setHoldUntil(new Date(res.holdUntil).getTime());
+      setRetryPhone(values.payphone);
+      setMessage(res.message);
+      if (!res.promptSent) {
+        setPayState("failed");
+        return;
       }
-    } catch (error) {
-      console.error("Payment Error:", error);
-    } finally {
-      setLoading(false);
+      setPayState("waiting");
+      poll(res.reference);
+    } catch (err: any) {
+      toast.error(apiError(err, "We couldn't start the payment. Please try again."));
+      setPayState("idle");
     }
   };
 
+  async function onRetry() {
+    if (!KENYAN_PHONE_REGEX.test(retryPhone.replace(/\s+/g, ""))) {
+      toast.error("Enter a valid M-Pesa number, e.g. 0712 345 678");
+      return;
+    }
+    setRetrying(true);
+    try {
+      const res = await retryCheckout(reference, retryPhone);
+      setHoldUntil(new Date(res.holdUntil).getTime());
+      setMessage(res.message);
+      setPayState("waiting");
+      poll(reference);
+    } catch (err: any) {
+      const status = err?.response?.status;
+      toast.error(apiError(err, "We couldn't send a new prompt."));
+      if (status === 410) setPayState("expired");
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  function closeModal() {
+    stopPolling();
+    setPayState("idle");
+  }
+
+  const secondsLeft = holdUntil ? Math.max(0, Math.floor((holdUntil - now) / 1000)) : 0;
+  const holdLabel = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
+
   return (
-    <div className="mt-8 grid grid-cols-1 gap-x-14 gap-y-12 lg:grid-cols-2">
-      {/* Form */}
+    <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 lg:grid-cols-[1fr_400px]">
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-10">
-          {/* Delivery */}
-          <section className="space-y-4">
-            <SectionHeading>Delivery</SectionHeading>
-            <p className="text-sm text-ink-500">
-              Expect delivery 2 to 3 days after you place your order.
-            </p>
-            <div className="flex items-center justify-between border border-ink-200 px-4 py-3.5 text-sm text-ink-700">
-              <span>Door delivery</span>
-              <CiDeliveryTruck className="size-5 text-ink-500" />
-            </div>
-          </section>
-
-          {/* Address */}
-          <section className="space-y-5">
-            <SectionHeading>Shipping address</SectionHeading>
-
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+          <Step n={1} title="Your details">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {(["firstname", "lastname"] as CheckOutFieldName[]).map((name) => (
+              {(["firstname", "lastname"] as const).map((name) => (
                 <FormField
                   key={name}
                   control={form.control}
                   name={name}
                   render={({ field }) => (
                     <div>
-                      <label className={labelClass}>
-                        {name === "firstname" ? "First name" : "Last name"}
-                      </label>
-                      <Input type="text" {...field} placeholder={name === "firstname" ? "Jane" : "Doe"} className={inputBase} />
+                      <label className={labelClass}>{name === "firstname" ? "First name" : "Last name"}</label>
+                      <Input type="text" autoComplete={name === "firstname" ? "given-name" : "family-name"} {...field} className={inputBase} />
                       <FormMessage className="pt-2 text-xs text-red-600" />
                     </div>
                   )}
                 />
               ))}
             </div>
-
             <FormField
               control={form.control}
-              name="country"
+              name="phonenumber"
               render={({ field }) => (
                 <div>
-                  <label className={labelClass}>Country</label>
-                  <Input
-                    type="text"
-                    {...field}
-                    readOnly
-                    className={`${inputBase} cursor-not-allowed bg-ink-50 text-ink-500`}
-                  />
-                  <FormMessage className="pt-2 text-xs text-red-600" />
+                  <label className={labelClass}>Phone number for delivery</label>
+                  <Input type="tel" autoComplete="tel" {...field} placeholder="0712 345 678" className={inputBase} />
+                  <p className="pt-2 text-xs text-espresso-600">We&apos;ll call or WhatsApp you on this number about your delivery.</p>
+                  <FormMessage className="pt-1 text-xs text-red-600" />
                 </div>
               )}
             />
-
             <FormField
               control={form.control}
-              name="address"
+              name="email"
               render={({ field }) => (
                 <div>
-                  <label className={labelClass}>Address</label>
-                  <Input type="text" {...field} placeholder="Street address" className={inputBase} />
-                  <FormMessage className="pt-2 text-xs text-red-600" />
+                  <label className={labelClass}>Email <span className="font-normal text-espresso-500">(optional)</span></label>
+                  <Input type="email" autoComplete="email" {...field} disabled={!!firstname} placeholder="you@example.com" className={inputBase} />
+                  <p className="pt-2 text-xs text-espresso-600">{firstname ? "Your order confirmation goes to your account email." : "For your order confirmation."}</p>
+                  <FormMessage className="pt-1 text-xs text-red-600" />
                 </div>
               )}
             />
+          </Step>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-              <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <div>
-                    <label className={labelClass}>City</label>
-                    <Input type="text" {...field} placeholder="City" className={inputBase} />
-                    <FormMessage className="pt-2 text-xs text-red-600" />
-                  </div>
-                )}
-              />
-
+          <Step n={2} title="Delivery">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <FormField
                 control={form.control}
                 name="state"
@@ -173,17 +261,15 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                     control={form.control}
                     render={({ field }) => (
                       <div>
-                        <label className={labelClass}>State</label>
+                        <label className={labelClass}>County</label>
                         <Select onValueChange={field.onChange} value={field.value}>
-                          <SelectTrigger className={`${inputBase} text-ink-900 data-[placeholder]:text-ink-400`}>
-                            <SelectValue placeholder="Select" />
+                          <SelectTrigger className={`${inputBase} data-[placeholder]:text-espresso-900/35`}>
+                            <SelectValue placeholder="Select county" />
                           </SelectTrigger>
-                          <SelectContent className="rounded-none">
+                          <SelectContent className="max-h-72 rounded-xl">
                             <SelectGroup>
-                              {NIGERIAN_STATES.map((state) => (
-                                <SelectItem key={state} value={state}>
-                                  {state}
-                                </SelectItem>
+                              {KENYAN_COUNTIES.map((c) => (
+                                <SelectItem key={c} value={c}>{c}</SelectItem>
                               ))}
                             </SelectGroup>
                           </SelectContent>
@@ -194,141 +280,210 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                   />
                 )}
               />
-
               <FormField
                 control={form.control}
-                name="postalCode"
+                name="city"
                 render={({ field }) => (
                   <div>
-                    <label className={labelClass}>Postal code</label>
-                    <Input type="text" {...field} placeholder="100001" className={inputBase} />
+                    <label className={labelClass}>Town / area</label>
+                    <Input type="text" {...field} placeholder="e.g. Kilimani" className={inputBase} />
                     <FormMessage className="pt-2 text-xs text-red-600" />
                   </div>
                 )}
               />
             </div>
-
             <FormField
               control={form.control}
-              name="phonenumber"
+              name="address"
               render={({ field }) => (
                 <div>
-                  <label className={labelClass}>Phone number</label>
-                  <Input type="tel" {...field} placeholder="0801 234 5678" className={inputBase} />
+                  <label className={labelClass}>Street, building & house number</label>
+                  <Input type="text" autoComplete="street-address" {...field} placeholder="e.g. Argwings Kodhek Rd, Apt 4B" className={inputBase} />
                   <FormMessage className="pt-2 text-xs text-red-600" />
                 </div>
               )}
             />
-          </section>
-
-          {/* Shipping method */}
-          <section className="space-y-4">
-            <SectionHeading>Shipping method</SectionHeading>
-            <div className="flex items-center justify-between border border-ink-200 px-4 py-3.5 text-sm text-ink-700">
-              <span>Standard shipping</span>
-              <span className="font-medium text-ink-900">
-                &#8358;{cart.deliveryFee.toLocaleString()}
-              </span>
+            <div className="rounded-xl bg-oat-100 px-4 py-3.5 text-sm text-espresso-800">
+              {deliveryFee === 0 ? (
+                <p><strong className="text-espresso-900">Free delivery</strong> in Nairobi · {deliveryTimeFor(county)}</p>
+              ) : (
+                <p>
+                  <strong className="text-espresso-900">Delivery is arranged after your order.</strong> We&apos;ll contact you with the cost and
+                  timing ({deliveryTimeFor(county)} as a guide). You pay delivery separately to our till.
+                  {cart.subtotal < siteConfig.freeDeliveryThreshold && (
+                    <> Nairobi orders over {formatKES(siteConfig.freeDeliveryThreshold)} get free delivery.</>
+                  )}
+                </p>
+              )}
             </div>
-          </section>
+          </Step>
 
-          {/* Payment method */}
-          <section className="space-y-4">
-            <SectionHeading>Payment</SectionHeading>
-            <p className="text-sm text-ink-500">All transactions are secure and encrypted.</p>
-            <div className="flex flex-wrap items-center justify-between gap-3 border border-ink-200 px-4 py-3.5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-4 w-4 items-center justify-center rounded-full border border-ink-900">
-                  <span className="h-2 w-2 rounded-full bg-ink-900" />
+          <Step n={3} title="Payment">
+            <div className="flex items-center justify-between rounded-xl border-2 border-espresso-900 bg-white px-4 py-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-espresso-900">
+                  <span className="h-2.5 w-2.5 rounded-full bg-espresso-900" />
                 </span>
-                <PaystackMark />
+                <MpesaMark />
               </div>
-              <PaymentMarks />
+              <Smartphone className="h-5 w-5 text-espresso-600" />
             </div>
-            <p className="text-xs leading-relaxed text-ink-400">
-              After you tap Pay, you will be redirected to Paystack to complete your purchase securely.
+            <FormField
+              control={form.control}
+              name="payphone"
+              render={({ field }) => (
+                <div>
+                  <label className={labelClass}>M-Pesa number to pay with</label>
+                  <Input type="tel" inputMode="tel" {...field} placeholder="0712 345 678" className={inputBase} />
+                  <p className="pt-2 text-xs text-espresso-600">Can be different from your delivery number. The payment prompt goes to this phone.</p>
+                  <FormMessage className="pt-1 text-xs text-red-600" />
+                </div>
+              )}
+            />
+            <p className="text-sm text-espresso-700">
+              When you tap Pay, you&apos;ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN to complete your order. We hold your items
+              for 5 minutes while you pay.
             </p>
-          </section>
+          </Step>
 
-          <Button
-            type="submit"
-            disabled={cart.totalPrice === 0 || loading}
-            className="h-12 w-full rounded-none bg-ink-900 text-[11px] font-semibold uppercase tracking-[0.16em] text-white hover:bg-ink-700"
-          >
-            {loading ? <Loader /> : `Pay ₦${cart.totalPrice.toLocaleString()}`}
-          </Button>
+          <button type="submit" disabled={cart.subtotal === 0 || payState !== "idle"} className="btn btn-butter h-14 w-full text-xs">
+            {payState === "sending" ? <Loader /> : <><Lock className="h-3.5 w-3.5" /> Pay {formatKES(total)} with M-Pesa</>}
+          </button>
         </form>
       </Form>
 
       {/* Summary */}
-      <div className="lg:sticky lg:top-24 lg:h-fit">
-        <div className="border border-ink-100 p-6">
-          <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">
-            Order summary
-          </h2>
-
-          <ul className="mt-5 divide-y divide-ink-100 border-y border-ink-100">
+      <aside className="lg:sticky lg:top-28 lg:h-fit">
+        <div className="rounded-3xl bg-oat-100 p-6 sm:p-7">
+          <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Order summary</h2>
+          <ul className="mt-5 space-y-4">
             {cart.items.map((item, index) => (
-              <li key={index} className="flex gap-3 py-4">
-                <div className="relative aspect-[3/4] w-14 shrink-0 overflow-hidden bg-ink-50">
-                  {item.product.images?.[0] && (
-                    <Image
-                      src={item.product.images[0]}
-                      alt={item.product.name}
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  )}
+              <li key={index} className="flex gap-3">
+                <div className="relative aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-xl bg-cream">
+                  {item.product.images?.[0] && <Image src={item.product.images[0]} alt={item.product.name} fill sizes="64px" className="object-cover" />}
+                  <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-espresso-900 px-1 text-[10px] font-bold text-cream">
+                    {item.quantity}
+                  </span>
                 </div>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <p className="truncate text-[11px] font-medium uppercase tracking-[0.1em] text-ink-900">
-                    {item.product.name}
-                  </p>
-                  <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-500">
-                    <span>{item.size}</span>
-                    <span className="text-ink-300">/</span>
-                    <span
-                      className="inline-block h-2.5 w-2.5 rounded-full border border-ink-200"
-                      style={{ backgroundColor: item.color?.toLowerCase() }}
-                      title={item.color}
-                    />
-                    <span className="text-ink-300">/</span>
-                    <span>Qty {item.quantity}</span>
-                  </p>
-                  {Number(item.product.quantity) === 0 && (
-                    <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-red-600">
-                      Out of stock
-                    </span>
-                  )}
-                  <p className="mt-auto pt-2 text-xs font-medium text-ink-900">
-                    &#8358;{item.subtotal.toLocaleString()}
-                  </p>
+                <div className="flex min-w-0 flex-1 justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-espresso-900">{item.product.name}</p>
+                    <p className="mt-0.5 text-xs text-espresso-600">{item.color} · Size {item.size}</p>
+                  </div>
+                  <p className="shrink-0 text-sm text-espresso-900">{formatKES(item.subtotal)}</p>
                 </div>
               </li>
             ))}
           </ul>
 
-          <dl className="mt-5 space-y-3 text-sm">
-            <div className="flex justify-between text-ink-500">
-              <dt>Subtotal ({cart.items.length} {cart.items.length === 1 ? "item" : "items"})</dt>
-              <dd className="text-ink-900">&#8358;{cart.subtotal.toLocaleString()}</dd>
+          <dl className="mt-6 space-y-3 border-t border-espresso-900/10 pt-5 text-sm">
+            <div className="flex justify-between text-espresso-700">
+              <dt>Subtotal</dt>
+              <dd className="text-espresso-900">{formatKES(cart.subtotal)}</dd>
             </div>
-            <div className="flex justify-between text-ink-500">
-              <dt>Shipping</dt>
-              <dd className="text-ink-900">&#8358;{cart.deliveryFee.toLocaleString()}</dd>
+            <div className="flex justify-between text-espresso-700">
+              <dt>Delivery</dt>
+              <dd className="text-espresso-900">{deliveryFee === 0 ? "Free" : "Confirmed after ordering"}</dd>
             </div>
-            <div className="flex justify-between border-t border-ink-100 pt-3 text-base font-medium text-ink-900">
-              <dt>Total</dt>
-              <dd>&#8358;{cart.totalPrice.toLocaleString()}</dd>
+            <div className="flex justify-between border-t border-espresso-900/10 pt-4 text-base font-bold text-espresso-900">
+              <dt>Pay now</dt>
+              <dd>{formatKES(total)}</dd>
             </div>
           </dl>
+        </div>
+      </aside>
 
-          <div className="mt-5 flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-ink-400">
-            <FaLock className="h-2.5 w-2.5" /> Secure checkout
+      {/* M-Pesa payment progress */}
+      {payState !== "idle" && payState !== "sending" && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-espresso-950/60 p-4 backdrop-blur-sm">
+          <div className="relative w-full max-w-sm rounded-3xl bg-cream p-8 text-center shadow-2xl">
+            {payState !== "paid" && (
+              <button onClick={closeModal} aria-label="Close" className="absolute right-4 top-4 text-espresso-500 hover:text-espresso-900">
+                <X className="h-5 w-5" />
+              </button>
+            )}
+
+            {payState === "waiting" && (
+              <>
+                <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E6F4E7]">
+                  <Smartphone className="h-7 w-7 text-[#2E7D32]" />
+                </div>
+                <h3 className="mt-5 font-display text-3xl text-espresso-900">Check your phone</h3>
+                <p className="mt-2 text-sm text-espresso-700">
+                  We sent an M-Pesa prompt to <strong className="text-espresso-900">{retryPhone || payPhone}</strong>. Enter your M-Pesa PIN to pay{" "}
+                  <strong className="text-espresso-900">{formatKES(total)}</strong>.
+                </p>
+                <div className="mt-6 flex items-center justify-center gap-2 text-xs text-espresso-600">
+                  <LoaderDark /> Waiting for payment…
+                </div>
+                <p className="mt-3 flex items-center justify-center gap-1 text-[11px] text-espresso-500">
+                  <Clock className="h-3 w-3" /> Items held for {holdLabel} · Order {reference}
+                </p>
+              </>
+            )}
+
+            {payState === "failed" && (
+              <>
+                <AlertCircle className="mx-auto h-12 w-12 text-red-600" strokeWidth={1.5} />
+                <h3 className="mt-4 font-display text-3xl text-espresso-900">Payment not completed</h3>
+                <p className="mt-2 text-sm text-espresso-700">{message}</p>
+                <label htmlFor="retry-phone" className="mb-2 mt-6 block text-left text-xs font-bold text-espresso-900">M-Pesa number</label>
+                <input
+                  id="retry-phone"
+                  type="tel"
+                  value={retryPhone}
+                  onChange={(e) => setRetryPhone(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 focus:border-espresso-900 focus:outline-none"
+                />
+                <button onClick={onRetry} disabled={retrying || secondsLeft === 0} className="btn btn-butter mt-4 h-12 w-full">
+                  {retrying ? <Loader /> : "Try again"}
+                </button>
+                <p className="mt-3 text-[11px] text-espresso-500">Items held for {holdLabel}</p>
+              </>
+            )}
+
+            {payState === "expired" && (
+              <>
+                <Clock className="mx-auto h-12 w-12 text-espresso-500" strokeWidth={1.5} />
+                <h3 className="mt-4 font-display text-3xl text-espresso-900">Time ran out</h3>
+                <p className="mt-2 text-sm text-espresso-700">{message || "This checkout expired before payment. Your bag is still saved."}</p>
+                <button onClick={closeModal} className="btn btn-butter mt-6 h-12 w-full">Check out again</button>
+              </>
+            )}
+
+            {payState === "paid" && (
+              <>
+                <CheckCircle2 className="mx-auto h-14 w-14 text-[#2E7D32]" strokeWidth={1.5} />
+                <h3 className="mt-4 font-display text-3xl text-espresso-900">Thank you!</h3>
+                <p className="mt-2 text-sm text-espresso-700">
+                  Payment received for order <strong className="text-espresso-900">{reference}</strong>.
+                  {receipt && <> M-Pesa receipt <strong className="text-espresso-900">{receipt}</strong>.</>}
+                </p>
+                <p className="mt-2 text-sm text-espresso-700">
+                  {deliveryFee === 0 ? "Your Nairobi delivery is free. " : "We'll contact you soon with the delivery cost and timing. "}
+                  We&apos;ll keep you updated on {form.getValues("phonenumber")}.
+                </p>
+                <div className="mt-6 flex flex-col gap-2">
+                  {firstname ? (
+                    <Link href={`/customer/orders/${reference}/details`} className="btn btn-butter">View my order</Link>
+                  ) : (
+                    <Link href="/register" className="btn btn-butter">Create an account</Link>
+                  )}
+                  <Link href="/products" className="btn btn-outline">Continue shopping</Link>
+                  <a
+                    href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(`Hi Matchella! About my order ${reference}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-outline"
+                  >
+                    Questions? WhatsApp us
+                  </a>
+                </div>
+              </>
+            )}
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

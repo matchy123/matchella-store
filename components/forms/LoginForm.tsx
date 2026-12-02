@@ -1,5 +1,4 @@
 'use client'
-import { Button } from "@/components/ui/button"
 import { Form, FormField, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -15,12 +14,13 @@ import { signIn } from "@/services/auth"
 import axios from "axios"
 import toast from "react-hot-toast"
 import useFirstNameStore from "@/store/usernameStore"
+import GoogleButton, { OrDivider } from "./GoogleButton"
 
 const inputBase =
-    "h-11 w-full rounded-none border border-ink-200 bg-white px-3.5 text-sm text-ink-900 shadow-none transition-colors placeholder:text-ink-400 focus-visible:border-ink-900 focus-visible:ring-0"
-const labelClass = "mb-2 block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-500"
+    "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0"
+const labelClass = "mb-2 block text-xs font-bold text-espresso-900"
 
-export default function LoginForm() {
+export default function LoginForm({ googleEnabled = false, notice }: { googleEnabled?: boolean; notice?: string }) {
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
@@ -61,10 +61,16 @@ export default function LoginForm() {
 
     return (
         <div>
-            <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900">
-                Sign in
-            </h1>
-            <p className="mt-2 text-sm text-ink-500">Welcome back to Celestique.</p>
+            <p className="eyebrow">Welcome back</p>
+            <h1 className="mt-2 font-display text-4xl text-espresso-900">Sign in</h1>
+            <p className="mt-2 text-sm text-espresso-600">Track your orders and check out faster.</p>
+            {notice && <p className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{notice}</p>}
+            {googleEnabled && (
+                <div className="mt-8">
+                    <GoogleButton />
+                    <OrDivider />
+                </div>
+            )}
 
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="mt-8 space-y-5">
@@ -91,7 +97,10 @@ export default function LoginForm() {
                         name="password"
                         render={({ field }) => (
                             <div>
-                                <label className={labelClass} htmlFor="signin-form-input-password">Password</label>
+                                <div className="flex items-center justify-between">
+                                    <label className={labelClass} htmlFor="signin-form-input-password">Password</label>
+                                    <Link href="/forgot-password" className="mb-2 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">Forgot password?</Link>
+                                </div>
                                 <div className="relative">
                                     <Input
                                         type={showPassword ? 'text' : 'password'}
@@ -114,17 +123,13 @@ export default function LoginForm() {
                         )}
                     />
 
-                    <Button
-                        type="submit"
-                        disabled={loading}
-                        className="h-12 w-full rounded-none bg-ink-900 text-[11px] font-semibold uppercase tracking-[0.16em] text-white hover:bg-ink-700"
-                    >
+                    <button type="submit" disabled={loading} className="btn btn-butter h-12 w-full">
                         {loading ? <Loader /> : 'Sign in'}
-                    </Button>
+                    </button>
 
-                    <p className="text-center text-sm text-ink-500">
-                        New to Celestique?{' '}
-                        <Link className="text-ink-900 underline underline-offset-4 hover:text-ink-500" href="/register">
+                    <p className="text-center text-sm text-espresso-600">
+                        New to Matchella?{' '}
+                        <Link className="font-bold text-espresso-900 underline underline-offset-4" href="/register">
                             Create an account
                         </Link>
                     </p>

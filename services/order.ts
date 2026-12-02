@@ -10,3 +10,10 @@ export const getOrderDetails = async (orderId:string) => {
     const response = await axiosInstance.get(`/orders/${orderId}`);
     return response.data;
 };
+
+
+// CURRENT USER PROFILE
+export const getMe = async () => {
+    const response = await axiosInstance.get('/auth/me');
+    return response.data;
+};

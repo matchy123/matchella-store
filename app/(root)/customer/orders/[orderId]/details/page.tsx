@@ -1,298 +1,142 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
+import { useEffect, useState } from 'react';
+import Image from '@/components/ui/ProductImage';
 import Link from 'next/link';
+import { ChevronLeft, MessageCircle } from 'lucide-react';
 import { getOrderDetails } from '@/services/order';
+import { formatKES } from '@/lib/format';
+import { siteConfig } from '@/lib/site';
+import SignInPrompt from '@/components/account/SignInPrompt';
+import { StatusPill, ProgressTracker } from '@/components/account/OrderStatus';
 
-const TRACK_STEPS = ['Processing', 'Shipped', 'Delivered'] as const;
-
-const STATUS_STYLES: Record<string, string> = {
-  Processing: 'bg-amber-50 text-amber-700 ring-amber-200',
-  Shipped: 'bg-amber-50 text-amber-700 ring-amber-200',
-  Delivered: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  Cancelled: 'bg-red-50 text-red-700 ring-red-200',
-  Failed: 'bg-red-50 text-red-700 ring-red-200',
-};
-
-function StatusPill({ status }: { status: string }) {
-  const style = STATUS_STYLES[status] ?? 'bg-ink-50 text-ink-700 ring-ink-200';
+function DetailsSkeleton() {
   return (
-    <span
-      className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ring-1 ring-inset ${style}`}
-    >
-      {status}
-    </span>
+    <div className="mt-8 animate-pulse space-y-6">
+      <div className="h-10 w-64 rounded bg-oat-100" />
+      <div className="h-24 w-full rounded-3xl bg-oat-100" />
+      <div className="h-48 w-full rounded-3xl bg-oat-100" />
+    </div>
   );
 }
 
-function ProgressTracker({ status }: { status: string }) {
-  if (status === 'Cancelled' || status === 'Failed') {
+const fmtDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+export default function OrderDetailsPage({ params: { orderId } }: { params: { orderId: string } }) {
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
+
+  useEffect(() => {
+    getOrderDetails(orderId)
+      .then((res) => setOrder(res.orders))
+      .catch((err) => {
+        if (err?.response?.status === 401) setSignedOut(true);
+        else setError(err?.response?.data?.message ?? 'Failed to load this order');
+      })
+      .finally(() => setLoading(false));
+  }, [orderId]);
+
+  const back = (
+    <Link href="/customer/orders" className="inline-flex items-center gap-1 text-xs text-espresso-600 hover:text-espresso-900">
+      <ChevronLeft className="h-3.5 w-3.5" /> Back to orders
+    </Link>
+  );
+
+  if (loading) return <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6 lg:pt-14">{back}<DetailsSkeleton /></div>;
+  if (signedOut) return <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6 lg:pt-14">{back}<SignInPrompt title="Sign in to see this order" text="Your orders are kept with your account." /></div>;
+  if (error || !order) {
     return (
-      <div className="border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-        This order was {status.toLowerCase()}.
+      <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6 lg:pt-14">
+        {back}
+        <div className="mt-10 rounded-3xl bg-oat-100 px-6 py-16 text-center text-sm text-espresso-700">{error ?? 'Order not found'}</div>
       </div>
     );
   }
 
-  const currentIndex = TRACK_STEPS.indexOf(status as (typeof TRACK_STEPS)[number]);
-  const activeIndex = currentIndex === -1 ? 0 : currentIndex;
+  const ref = order.paymentReference || order._id;
+  const placedOn = new Date(order.createdAt);
+  const itemsSubtotal = order.items.reduce((sum, item) => sum + (item.subtotal || 0), 0);
+  const o = order as Order & { deliveryFee?: number | null; deliveryPaid?: boolean };
+  const receipt = (order.paymentId as { receipt?: string | null } | null)?.receipt;
+  const paymentMethod = (order.paymentId as { paymentMethod?: string } | null)?.paymentMethod ?? 'M-Pesa';
+  const a = order.shippingAddress;
 
   return (
-    <div className="flex items-center">
-      {TRACK_STEPS.map((step, index) => {
-        const done = index <= activeIndex;
-        return (
-          <React.Fragment key={step}>
-            <div className="flex flex-col items-center">
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-semibold ${
-                  done
-                    ? 'border-ink-900 bg-ink-900 text-white'
-                    : 'border-ink-200 bg-white text-ink-300'
-                }`}
-              >
-                {index + 1}
-              </span>
-              <span
-                className={`mt-2 text-[10px] uppercase tracking-[0.14em] ${
-                  done ? 'text-ink-900' : 'text-ink-300'
-                }`}
-              >
-                {step}
-              </span>
-            </div>
-            {index < TRACK_STEPS.length - 1 && (
-              <div
-                className={`mx-2 h-px flex-1 ${
-                  index < activeIndex ? 'bg-ink-900' : 'bg-ink-200'
-                }`}
-              />
-            )}
-          </React.Fragment>
-        );
-      })}
-    </div>
-  );
-}
+    <div className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6 lg:pt-14">
+      {back}
 
-function DetailsSkeleton() {
-  return (
-    <div className="animate-pulse space-y-8">
-      <div className="h-4 w-32 bg-ink-100" />
-      <div className="h-8 w-64 bg-ink-100" />
-      <div className="h-16 w-full bg-ink-100" />
-      <div className="h-40 w-full bg-ink-100" />
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="h-48 bg-ink-100" />
-        <div className="h-48 bg-ink-100" />
+      <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">Placed {fmtDate(placedOn)}</p>
+          <h1 className="mt-2 font-wide text-3xl text-espresso-900 sm:text-4xl">Order {ref}</h1>
+        </div>
+        <StatusPill status={order.orderStatus} />
       </div>
-    </div>
-  );
-}
 
-export default function OrderDetailsPage({
-  params: { orderId },
-}: {
-  params: { orderId: string };
-}) {
-  const [order, setOrder] = useState<Order | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+      <section className="mt-8 rounded-3xl bg-oat-100 px-5 py-6 sm:px-8">
+        <ProgressTracker status={order.orderStatus} />
+      </section>
 
-  useEffect(() => {
-    async function fetchOrderDetails() {
-      try {
-        setLoading(true);
-        const res = await getOrderDetails(orderId);
-        setOrder(res.orders);
-      } catch (err: any) {
-        setError(err?.response?.data?.message ?? err?.message ?? 'Failed to load this order');
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchOrderDetails();
-  }, [orderId]);
-
-  return (
-    <div className="mx-auto max-w-3xl px-4 pb-24 pt-14 sm:px-6 lg:pb-32 lg:pt-20">
-      <Link
-        href="/customer/orders"
-        className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-500 transition-colors hover:text-ink-900"
-      >
-        <span>&lsaquo;</span> Back to orders
-      </Link>
-
-      <div className="mt-6">
-        {loading ? (
-          <DetailsSkeleton />
-        ) : error || !order ? (
-          <div className="border border-ink-100 py-16 text-center">
-            <p className="text-sm text-ink-700">{error ?? 'Order not found'}</p>
-          </div>
-        ) : (
-          (() => {
-            const ref = order.paymentReference || order._id;
-            const shortRef = ref.slice(-8).toUpperCase();
-            const placedOn = new Date(order.createdAt);
-            const deliveryStart = new Date(order.createdAt);
-            const deliveryEnd = new Date(order.createdAt);
-            deliveryEnd.setDate(deliveryEnd.getDate() + 3);
-
-            const itemsSubtotal = order.items.reduce((sum, item) => sum + (item.subtotal || 0), 0);
-            const delivery = order.totalAmount - itemsSubtotal;
-            const paymentMethod =
-              (order.paymentId as { paymentMethod?: string } | null)?.paymentMethod ?? 'Card';
-
-            const fmt = (d: Date) =>
-              d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' });
-            const fmtShort = (d: Date) =>
-              d.toLocaleDateString('en-GB', { day: '2-digit', month: 'long' });
-
-            return (
-              <>
-                <div className="flex items-start justify-between gap-4 border-b border-ink-100 pb-6">
-                  <div>
-                    <h1 className="font-display text-3xl font-medium tracking-[0.01em] text-ink-900">
-                      Order #{shortRef}
-                    </h1>
-                    <p className="mt-2 text-xs text-ink-400">
-                      Placed {fmt(placedOn)}
-                      <span className="mx-2 text-ink-300">/</span>
-                      {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
-                    </p>
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+        {/* Items */}
+        <section className="rounded-3xl border border-espresso-900/10 p-5 sm:p-6">
+          <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">
+            {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+          </h2>
+          <ul className="mt-4 divide-y divide-espresso-900/10">
+            {order.items.map((item, i) => (
+              <li key={i} className="flex gap-4 py-4">
+                <Link href={`/products/${item.product?.slug}`} className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-oat-100">
+                  {item.product?.images?.[0] && <Image src={item.product.images[0]} alt={item.product.name} fill sizes="80px" className="object-cover" />}
+                </Link>
+                <div className="flex min-w-0 flex-1 justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold text-espresso-900">{item.product?.name}</p>
+                    <p className="mt-0.5 text-xs text-espresso-600">{item.color} · Size {item.size} · Qty {item.quantity}</p>
                   </div>
-                  <StatusPill status={order.orderStatus} />
+                  <p className="shrink-0 text-sm text-espresso-900">{formatKES(item.subtotal)}</p>
                 </div>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-2 space-y-2 border-t border-espresso-900/10 pt-4 text-sm">
+            <div className="flex justify-between text-espresso-700"><dt>Subtotal</dt><dd className="text-espresso-900">{formatKES(itemsSubtotal)}</dd></div>
+            <div className="flex justify-between pt-2 text-base font-bold text-espresso-900"><dt>Paid with M-Pesa</dt><dd>{formatKES(order.totalAmount)}</dd></div>
+            {receipt && <div className="flex justify-between text-xs text-espresso-600"><dt>M-Pesa receipt</dt><dd>{receipt}</dd></div>}
+            <div className="flex justify-between text-espresso-700">
+              <dt>Delivery</dt>
+              <dd className="text-espresso-900">
+                {o.deliveryFee === 0 ? 'Free' : o.deliveryFee == null ? 'We will contact you' : `${formatKES(o.deliveryFee)} · ${o.deliveryPaid ? 'paid' : 'pay to our till'}`}
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-                <div className="py-8">
-                  <ProgressTracker status={order.orderStatus} />
-                </div>
-
-                {/* Items */}
-                <section className="border border-ink-100">
-                  <h2 className="border-b border-ink-100 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">
-                    Items
-                  </h2>
-                  <ul className="divide-y divide-ink-100">
-                    {order.items.map((item, index) => (
-                      <li key={index} className="flex gap-4 px-5 py-5">
-                        <div className="relative h-24 w-20 shrink-0 overflow-hidden bg-ink-50">
-                          {item.product?.images?.[0] && (
-                            <Image
-                              src={item.product.images[0]}
-                              alt={item.product.name}
-                              fill
-                              sizes="80px"
-                              className="object-cover"
-                            />
-                          )}
-                        </div>
-                        <div className="flex min-w-0 flex-1 flex-col">
-                          <h3 className="truncate text-sm font-medium text-ink-900">
-                            {item.product?.name}
-                          </h3>
-                          <p className="mt-1 text-xs text-ink-500">
-                            {item.color}
-                            {item.size ? ` / ${item.size}` : ''}
-                            <span className="mx-2 text-ink-300">/</span>
-                            Qty {item.quantity}
-                          </p>
-                          <p className="mt-auto pt-3 text-sm font-medium text-ink-900">
-                            &#8358;{item.subtotal.toLocaleString()}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="space-y-2 border-t border-ink-100 px-5 py-5 text-sm">
-                    <div className="flex justify-between text-ink-500">
-                      <span>Subtotal</span>
-                      <span>&#8358;{itemsSubtotal.toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-ink-500">
-                      <span>Delivery</span>
-                      <span>
-                        {delivery > 0 ? `₦${delivery.toLocaleString()}` : 'Free'}
-                      </span>
-                    </div>
-                    <div className="flex justify-between border-t border-ink-100 pt-2 text-base font-medium text-ink-900">
-                      <span>Total</span>
-                      <span>&#8358;{order.totalAmount.toLocaleString()}</span>
-                    </div>
-                  </div>
-                </section>
-
-                {/* Payment + Delivery */}
-                <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-2">
-                  <section className="border border-ink-100">
-                    <h2 className="border-b border-ink-100 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">
-                      Payment
-                    </h2>
-                    <dl className="space-y-4 px-5 py-5 text-sm">
-                      <div>
-                        <dt className="text-xs uppercase tracking-[0.12em] text-ink-400">Method</dt>
-                        <dd className="mt-1 capitalize text-ink-800">{paymentMethod}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs uppercase tracking-[0.12em] text-ink-400">
-                          Status
-                        </dt>
-                        <dd className="mt-1 text-ink-800">{order.paymentStatus}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs uppercase tracking-[0.12em] text-ink-400">
-                          Reference
-                        </dt>
-                        <dd className="mt-1 break-all text-ink-800">{ref}</dd>
-                      </div>
-                    </dl>
-                  </section>
-
-                  <section className="border border-ink-100">
-                    <h2 className="border-b border-ink-100 px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-900">
-                      Delivery
-                    </h2>
-                    <dl className="space-y-4 px-5 py-5 text-sm">
-                      <div>
-                        <dt className="text-xs uppercase tracking-[0.12em] text-ink-400">Method</dt>
-                        <dd className="mt-1 text-ink-800">Door delivery</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs uppercase tracking-[0.12em] text-ink-400">
-                          Address
-                        </dt>
-                        <dd className="mt-1 leading-relaxed text-ink-800">
-                          {order.shippingAddress.firstName} {order.shippingAddress.lastName}
-                          <br />
-                          {order.shippingAddress.phoneNumber}
-                          <br />
-                          {order.shippingAddress.address}
-                          <br />
-                          {order.shippingAddress.city}, {order.shippingAddress.state}
-                          <br />
-                          {order.shippingAddress.country}
-                          {order.shippingAddress.postalCode
-                            ? ` ${order.shippingAddress.postalCode}`
-                            : ''}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs uppercase tracking-[0.12em] text-ink-400">
-                          Estimated
-                        </dt>
-                        <dd className="mt-1 text-ink-800">
-                          {fmtShort(deliveryStart)} to {fmtShort(deliveryEnd)}
-                        </dd>
-                      </div>
-                    </dl>
-                  </section>
-                </div>
-              </>
-            );
-          })()
-        )}
+        <aside className="space-y-6">
+          <section className="rounded-3xl bg-oat-100 p-6">
+            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Delivering to</h2>
+            <address className="mt-3 text-sm not-italic leading-relaxed text-espresso-800">
+              <strong className="text-espresso-900">{a.firstName} {a.lastName}</strong><br />
+              {a.address}<br />
+              {a.city}, {a.state}<br />
+              {a.phoneNumber}
+            </address>
+          </section>
+          <section className="rounded-3xl bg-oat-100 p-6">
+            <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Payment</h2>
+            <p className="mt-3 text-sm text-espresso-800">{paymentMethod} · <span className="font-bold text-espresso-900">{order.paymentStatus}</span></p>
+          </section>
+          <a
+            href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(`Hi Matchella! About my order ${ref}`)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-outline w-full"
+          >
+            <MessageCircle className="h-4 w-4" /> Help with this order
+          </a>
+        </aside>
       </div>
     </div>
   );
