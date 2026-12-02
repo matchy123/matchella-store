@@ -5,8 +5,9 @@ import CategoryCards from "@/components/home/CategoryCards";
 import Newsletter from "@/components/shared/Newsletter";
 import { categoryPhotos, homeRows } from "@/server/catalog";
 
-// rebuilt in the background at most once a minute, and straight away when admin saves a change
-export const revalidate = 60;
+// rendered on each request so the build never needs the database (Vercel builds without one),
+// and admin changes show straight away
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const [photos, rows] = await Promise.all([categoryPhotos(), homeRows()]);
