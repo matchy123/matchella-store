@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast'
 import SiteChrome from "@/components/shared/SiteChrome";
 import { siteConfig } from "@/lib/site";
 import { Analytics } from "@vercel/analytics/next";
+import JsonLd, { storeJsonLd } from "@/components/seo/JsonLd";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -38,10 +39,14 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
-    default: "Matchella | Cotton Pajamas for Women & Kids in Kenya",
+    default: "Matchella | Cotton Pajamas in Kenya for Women & Kids",
     template: "%s | Matchella",
   },
   description: siteConfig.description,
+  keywords: ["pajamas", "pajamas Kenya", "pajamas Nairobi", "cotton pajamas", "women pajamas", "kids pajamas", "pajama sets", "sleepwear Kenya", "nightwear Kenya", "matching pajamas", "Matchella"],
+  alternates: { canonical: "/" },
+  applicationName: "Matchella",
+  category: "shopping",
   openGraph: {
     type: "website",
     siteName: "Matchella",
@@ -62,6 +67,7 @@ export default function RootLayout({
       <body
         className={`${archivo.variable} ${instrumentSerif.variable} ${geistSans.variable} ${plexMono.variable} flex min-h-screen flex-col bg-cream font-sans text-ink antialiased`}
       >
+        <JsonLd data={storeJsonLd()} />
         <SiteChrome>{children}</SiteChrome>
         <Toaster position="bottom-left" toastOptions={{
           // Global default options

@@ -1,8 +1,8 @@
 // Brand-wide settings. Values marked CONFIRM are placeholders the owner should check before launch.
 export const siteConfig = {
   name: 'Matchella',
-  // CONFIRM: set NEXT_PUBLIC_SITE_URL to the live domain (e.g. https://matchella.co.ke) when deploying
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+  // the live domain in production (sitemap, robots, share links, structured data); localhost in dev
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.NODE_ENV === 'production' ? 'https://matchella.co.ke' : 'http://localhost:3000'),
   tagline: 'High-quality cotton pajamas for women and kids.',
   description:
     'Matchella makes soft, high-quality cotton pajamas for women and kids. Breathable, made to last and delivered across Kenya.',
