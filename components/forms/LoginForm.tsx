@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
+import { siteConfig } from "@/lib/site"
 import { Eye, EyeOff } from 'react-feather'
 import { useState } from "react"
 import Loader from "../ui/loaders/Loader"
@@ -20,7 +21,7 @@ const inputBase =
     "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0"
 const labelClass = "mb-2 block text-xs font-bold text-espresso-900"
 
-export default function LoginForm({ googleEnabled = false, notice }: { googleEnabled?: boolean; notice?: string }) {
+export default function LoginForm({ googleEnabled = false, emailEnabled = false, notice }: { googleEnabled?: boolean; emailEnabled?: boolean; notice?: string }) {
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [loading, setLoading] = useState(false)
@@ -99,7 +100,11 @@ export default function LoginForm({ googleEnabled = false, notice }: { googleEna
                             <div>
                                 <div className="flex items-center justify-between">
                                     <label className={labelClass} htmlFor="signin-form-input-password">Password</label>
-                                    <Link href="/forgot-password" className="mb-2 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">Forgot password?</Link>
+                                    {emailEnabled ? (
+                                        <Link href="/forgot-password" className="mb-2 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">Forgot password?</Link>
+                                    ) : (
+                                        <a href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent("Hi Matchella, I forgot my account password.")}`} target="_blank" rel="noopener noreferrer" className="mb-2 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">Forgot password?</a>
+                                    )}
                                 </div>
                                 <div className="relative">
                                     <Input

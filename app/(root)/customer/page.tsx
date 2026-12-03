@@ -15,8 +15,9 @@ import useFirstNameStore from "@/store/usernameStore";
 import useWishlistStore from "@/store/favoriteProductStore";
 import { formatKES } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
+import { paymentsEnabled } from "@/lib/features";
 
-type Profile = { firstname: string; lastname: string; email: string; phoneNumber: string; emailVerified: boolean; googleLinked: boolean };
+type Profile = { firstname: string; lastname: string; email: string; phoneNumber: string; emailVerified: boolean; googleLinked: boolean; canConfirmEmail?: boolean };
 
 export default function AccountPage() {
     const router = useRouter();
@@ -63,11 +64,15 @@ export default function AccountPage() {
             {loading ? (
                 <div className="mt-16 flex justify-center"><LoaderDark /></div>
             ) : signedOut || !user ? (
-                <SignInPrompt title="Sign in to your account" text="Track your orders, see your saved sets and check out faster." />
+                <SignInPrompt
+                    title="Sign in to your account"
+                    text={paymentsEnabled ? "Track your orders, see your saved sets and check out faster." : "See your saved sets and keep your bag on every device."}
+                />
             ) : (
                 <div className="mt-10 grid gap-6 lg:grid-cols-[1fr_360px]">
                     <div className="space-y-6">
                         {/* Latest order */}
+                        {paymentsEnabled && (
                         <section className="rounded-3xl border border-espresso-900/10 p-6">
                             <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Latest order</h2>
                             {latest ? (
@@ -86,13 +91,16 @@ export default function AccountPage() {
                                 </p>
                             )}
                         </section>
+                        )}
 
                         {/* Shortcuts */}
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <Link href="/customer/orders" className={tile}>
-                                <Package className="h-5 w-5 text-espresso-700" />
-                                <span className="text-sm font-bold text-espresso-900">Orders <span className="font-normal text-espresso-600">({orderCount})</span></span>
-                            </Link>
+                        <div className={`grid gap-4 ${paymentsEnabled ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+                            {paymentsEnabled && (
+                                <Link href="/customer/orders" className={tile}>
+                                    <Package className="h-5 w-5 text-espresso-700" />
+                                    <span className="text-sm font-bold text-espresso-900">Orders <span className="font-normal text-espresso-600">({orderCount})</span></span>
+                                </Link>
+                            )}
                             <Link href="/customer/wishlist" className={tile}>
                                 <Heart className="h-5 w-5 text-espresso-700" />
                                 <span className="text-sm font-bold text-espresso-900">Wishlist <span className="font-normal text-espresso-600">({wishlistCount})</span></span>
@@ -118,9 +126,9 @@ export default function AccountPage() {
                                 <dd className="mt-1 text-xs">
                                     {user.emailVerified ? (
                                         <span className="text-[#3F6630]">✓ Confirmed{user.googleLinked ? " · Google linked" : ""}</span>
-                                    ) : (
+                                    ) : user.canConfirmEmail ? (
                                         <Link href="/verify-email" className="font-bold text-red-700 underline underline-offset-4">Not confirmed: confirm now</Link>
-                                    )}
+                                    ) : null}
                                 </dd>
                             </div>
                             <div>

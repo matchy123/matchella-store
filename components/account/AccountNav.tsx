@@ -2,10 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { paymentsEnabled } from '@/lib/features';
 
 const tabs = [
     { href: '/customer', label: 'My account' },
-    { href: '/customer/orders', label: 'Orders' },
+    // online orders only exist once M-Pesa checkout is on; WhatsApp orders live in the chat
+    ...(paymentsEnabled ? [{ href: '/customer/orders', label: 'Orders' }] : []),
     { href: '/customer/wishlist', label: 'Wishlist' },
 ];
 

@@ -1,4 +1,5 @@
 import { siteConfig } from '@/lib/site';
+import { isRealLink } from '@/lib/features';
 
 type FooterLink = { href: string; label: string; external?: boolean };
 
@@ -34,6 +35,6 @@ export const FooterSections: { title: string; links: FooterLink[] }[] = [
             { href: siteConfig.social.instagram, label: 'Instagram', external: true },
             { href: siteConfig.social.tiktok, label: 'TikTok', external: true },
             { href: `https://wa.me/${siteConfig.whatsappNumber}`, label: 'WhatsApp', external: true },
-        ],
+        ].filter((l) => isRealLink(l.href)),
     },
 ];

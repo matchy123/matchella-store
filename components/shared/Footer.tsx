@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Instagram } from 'lucide-react';
 import { FaTiktok, FaWhatsapp } from 'react-icons/fa';
+import { isRealLink } from '@/lib/features';
 import { FooterSections } from '@/constants/footer';
 import { siteConfig } from '@/lib/site';
 import Logo from './Logo';
@@ -22,7 +23,7 @@ export default function Footer() {
                                 { href: siteConfig.social.instagram, label: 'Instagram', icon: <Instagram strokeWidth={1.75} className="h-4 w-4" /> },
                                 { href: siteConfig.social.tiktok, label: 'TikTok', icon: <FaTiktok className="h-3.5 w-3.5" /> },
                                 { href: `https://wa.me/${siteConfig.whatsappNumber}`, label: 'WhatsApp', icon: <FaWhatsapp className="h-4 w-4" /> },
-                            ].map((s) => (
+                            ].filter((s) => isRealLink(s.href)).map((s) => (
                                 <Link
                                     key={s.label}
                                     href={s.href}

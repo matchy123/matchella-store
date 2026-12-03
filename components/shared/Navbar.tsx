@@ -11,6 +11,7 @@ import useCartStore from '@/store/cartStore';
 import useFirstNameStore from '@/store/usernameStore';
 import useWishlistStore from '@/store/favoriteProductStore';
 import { getMe } from '@/services/order';
+import { paymentsEnabled } from '@/lib/features';
 import DropDown from '../ui/DropDown';
 import ProductDropdown from '../ui/ProductDropdown';
 import Logo from './Logo';
@@ -167,7 +168,9 @@ export default function Navbar() {
                                 <>
                                     <p className="eyebrow">Hi, {firstname}</p>
                                     <Link href="/customer" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">My account</Link>
-                                    <Link href="/customer/orders" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Your orders</Link>
+                                    {paymentsEnabled && (
+                                        <Link href="/customer/orders" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Your orders</Link>
+                                    )}
                                     <Link href="/customer/wishlist" onClick={() => setOpen(false)} className="block text-espresso-700 hover:text-espresso-900">Wishlist</Link>
                                 </>
                             ) : (

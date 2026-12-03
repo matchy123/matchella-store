@@ -6,6 +6,12 @@ import { createHeldOrder, HOLD_MINUTES, releaseExpiredHolds, toOrderDTO, type Sh
 import { notifyOrderPaid } from './notifications';
 import { friendlyResult, mpesaMode, parseCallback, stkPush, stkQuery } from './mpesa';
 import { KENYAN_PHONE_REGEX, KENYAN_PHONE_MESSAGE, toMpesaPhone } from '@/lib/phone';
+import { paymentsEnabled } from '@/lib/features';
+
+// While online payments are switched off (lib/features.ts), customers order on WhatsApp instead.
+function assertPaymentsOpen() {
+    if (!paymentsEnabled) throw new StoreError('Online payment is not available yet. Please order on WhatsApp.', 503);
+}
 
 function payPhoneOrThrow(input: unknown) {
     const raw = String(input ?? '').replace(/\s+/g, '');
@@ -34,6 +40,7 @@ export async function startCheckout(
     payPhoneInput: unknown,
     customer?: { id: string; email: string } | null
 ) {
+    assertPaymentsOpen();
     mpesaMode(); // fails early (in production) if payments aren't set up
     const phone = payPhoneOrThrow(payPhoneInput);
     const order = await createHeldOrder(ownerKey, shipping, customer);
@@ -48,6 +55,7 @@ export async function startCheckout(
 
 /** Sends a new prompt for an unpaid order (e.g. after "wrong PIN" or with a different number). */
 export async function retryPayment(ownerKey: string, reference: string, payPhoneInput: unknown) {
+    assertPaymentsOpen();
     const phone = payPhoneOrThrow(payPhoneInput);
     await releaseExpiredHolds();
     const order = await prisma.order.findFirst({ where: { reference, ownerKey } });

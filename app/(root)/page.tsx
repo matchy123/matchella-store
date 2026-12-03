@@ -2,7 +2,6 @@ import HeroBanner from "@/components/home/HeroBanner";
 import UspStrip from "@/components/home/UspStrip";
 import ProductRow from "@/components/home/ProductRow";
 import CategoryCards from "@/components/home/CategoryCards";
-import Newsletter from "@/components/shared/Newsletter";
 import { categoryPhotos, homeRows } from "@/server/catalog";
 
 // rendered on each request so the build never needs the database (Vercel builds without one),
@@ -40,7 +39,6 @@ export default async function Home() {
 
       <UspStrip />
 
-      <Newsletter />
     </>
   );
 }

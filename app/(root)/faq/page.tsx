@@ -3,6 +3,7 @@ import Link from 'next/link';
 import InfoPage, { InfoSection } from '@/components/shared/InfoPage';
 import { siteConfig } from '@/lib/site';
 import { formatKES } from '@/lib/format';
+import { paymentsEnabled } from '@/lib/features';
 
 export const metadata: Metadata = { title: 'FAQ', description: 'Answers about Matchella delivery, sizing, exchanges, fabric care and orders.' };
 
@@ -32,13 +33,23 @@ export default function FaqPage() {
                     Nairobi delivery is <strong>free on orders over {formatKES(siteConfig.freeDeliveryThreshold)}</strong>. For other orders, the cost depends on your location: we&apos;ll contact you after you order to confirm it, and you pay delivery separately to our M-Pesa till.
                 </Q>
                 <Q q="How do I pay?">
-                    With M-Pesa. At checkout, enter the M-Pesa number you want to pay with and you&apos;ll get a secure prompt on that phone. Enter your M-Pesa PIN to complete your order.
+                    {paymentsEnabled ? (
+                        <>With M-Pesa. At checkout, enter the M-Pesa number you want to pay with and you&apos;ll get a secure prompt on that phone. Enter your M-Pesa PIN to complete your order.</>
+                    ) : (
+                        <>Add your sets to your bag and tap <strong>Order on WhatsApp</strong>. We&apos;ll confirm your order and delivery in the chat, then you pay with M-Pesa.</>
+                    )}
                 </Q>
                 <Q q="Do I need an account to order?">
-                    No, you can check out as a guest. With an account you can track your orders and save your favourite sets.
+                    {paymentsEnabled
+                        ? 'No, you can check out as a guest. With an account you can track your orders and save your favourite sets.'
+                        : 'No. Anyone can order on WhatsApp. With an account you can save your favourite sets.'}
                 </Q>
                 <Q q="How do I track my order?">
-                    Sign in and go to <Link href="/customer/orders" className={link}>Your orders</Link>, or message us on WhatsApp with your order number.
+                    {paymentsEnabled ? (
+                        <>Sign in and go to <Link href="/customer/orders" className={link}>Your orders</Link>, or message us on WhatsApp with your order number.</>
+                    ) : (
+                        <>Message us in the same WhatsApp chat you ordered in and we&apos;ll update you.</>
+                    )}
                 </Q>
             </InfoSection>
 

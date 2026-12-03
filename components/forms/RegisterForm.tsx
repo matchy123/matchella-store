@@ -19,7 +19,7 @@ const inputBase =
   "h-12 w-full rounded-xl border border-espresso-900/15 bg-white px-4 text-sm text-espresso-900 shadow-none transition-colors placeholder:text-espresso-900/35 focus-visible:border-espresso-900 focus-visible:ring-0";
 const labelClass = "mb-2 block text-xs font-bold text-espresso-900";
 
-export default function RegisterForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
+export default function RegisterForm({ googleEnabled = false, emailEnabled = false }: { googleEnabled?: boolean; emailEnabled?: boolean }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -44,8 +44,8 @@ export default function RegisterForm({ googleEnabled = false }: { googleEnabled?
       localStorage.setItem('firstname', firstname);
       setFirstname(firstname);
       form.reset();
-      // next: confirm the email with the 6-digit code we just sent
-      router.push('/verify-email');
+      // next: confirm the email with the 6-digit code we just sent (only when an email service is set up)
+      router.push(emailEnabled ? '/verify-email' : '/customer');
       toast.success(message);
     } catch (error: any) {
       const errorMessage =

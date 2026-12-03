@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FaWhatsapp, FaTiktok } from 'react-icons/fa';
 import { Instagram } from 'lucide-react';
+import { isRealLink } from '@/lib/features';
 import InfoPage, { InfoSection } from '@/components/shared/InfoPage';
 import { siteConfig } from '@/lib/site';
 
@@ -35,12 +36,18 @@ export default function ContactPage() {
                 </div>
                 <p>When messaging about an order, please include your order number.</p>
             </InfoSection>
-            <InfoSection title="Follow along">
-                <div className="flex gap-3">
-                    <Link href={siteConfig.social.instagram} className="btn btn-outline btn-sm"><Instagram className="h-4 w-4" /> Instagram</Link>
-                    <Link href={siteConfig.social.tiktok} className="btn btn-outline btn-sm"><FaTiktok className="h-3.5 w-3.5" /> TikTok</Link>
-                </div>
-            </InfoSection>
+            {(isRealLink(siteConfig.social.instagram) || isRealLink(siteConfig.social.tiktok)) && (
+                <InfoSection title="Follow along">
+                    <div className="flex gap-3">
+                        {isRealLink(siteConfig.social.instagram) && (
+                            <Link href={siteConfig.social.instagram} className="btn btn-outline btn-sm"><Instagram className="h-4 w-4" /> Instagram</Link>
+                        )}
+                        {isRealLink(siteConfig.social.tiktok) && (
+                            <Link href={siteConfig.social.tiktok} className="btn btn-outline btn-sm"><FaTiktok className="h-3.5 w-3.5" /> TikTok</Link>
+                        )}
+                    </div>
+                </InfoSection>
+            )}
         </InfoPage>
     );
 }

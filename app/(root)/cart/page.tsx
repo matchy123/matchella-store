@@ -13,6 +13,9 @@ import ProductSet1 from "@/components/shared/ProductSet1";
 import SectionHeading from "@/components/home/SectionHeading";
 import { formatKES } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
+import { paymentsEnabled } from "@/lib/features";
+import { whatsappOrderLink } from "@/lib/whatsappOrder";
+import { FaWhatsapp } from "react-icons/fa";
 
 function CartPage() {
   const [cart, setCart] = useState<Cart | null>(null);
@@ -224,15 +227,25 @@ function CartPage() {
                     <button disabled className="btn btn-butter mt-6 w-full">Checkout</button>
                     <p className="mt-3 text-center text-xs text-red-600">Remove sold-out items to continue.</p>
                   </>
-                ) : (
+                ) : paymentsEnabled ? (
                   <Link href="/checkout" className="btn btn-butter mt-6 w-full">Checkout</Link>
+                ) : (
+                  <a href={whatsappOrderLink(cart.items, cart.subtotal)} target="_blank" rel="noopener noreferrer" className="btn btn-butter mt-6 w-full">
+                    <FaWhatsapp className="h-4 w-4" /> Order on WhatsApp
+                  </a>
                 )}
                 <Link href="/products" className="mt-3 block text-center text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">
                   Continue shopping
                 </Link>
-                <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-espresso-500">
-                  <Lock className="h-3 w-3" /> Secure checkout
-                </p>
+                {paymentsEnabled ? (
+                  <p className="mt-5 flex items-center justify-center gap-1.5 text-[11px] text-espresso-500">
+                    <Lock className="h-3 w-3" /> Secure checkout
+                  </p>
+                ) : (
+                  <p className="mt-5 text-center text-[11px] leading-relaxed text-espresso-500">
+                    Your bag opens in WhatsApp. Send it and we&apos;ll confirm delivery and how to pay.
+                  </p>
+                )}
               </div>
             </aside>
           </div>
