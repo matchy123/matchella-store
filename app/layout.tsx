@@ -5,6 +5,7 @@ import "./globals.css";
 import { Toaster } from 'react-hot-toast'
 import SiteChrome from "@/components/shared/SiteChrome";
 import { siteConfig } from "@/lib/site";
+import { Analytics } from "@vercel/analytics/next";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -77,6 +78,7 @@ export default function RootLayout({
             },
           },
         }} />
+        <Analytics />
       </body>
     </html>
   );
