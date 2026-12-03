@@ -56,6 +56,12 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 const apiError = (err: any, fallback: string) => err?.response?.data?.message || fallback;
 
+// "Diko Dido Ali" -> { firstName: "Diko", lastName: "Dido Ali" }
+function splitName(full: string) {
+  const parts = full.trim().split(/\s+/);
+  return { firstName: parts[0], lastName: parts.slice(1).join(" ") || parts[0] };
+}
+
 export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   const [payState, setPayState] = useState<PayState>("idle");
   const [reference, setReference] = useState("");
@@ -65,6 +71,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   const [now, setNow] = useState(Date.now());
   const [retryPhone, setRetryPhone] = useState("");
   const [retrying, setRetrying] = useState(false);
+  const [otherPayPhone, setOtherPayPhone] = useState(false); // pay from a different M-Pesa number
   const { setGlobalCart } = useCartStore();
   const { firstname } = useFirstNameStore();
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -72,8 +79,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   const form = useForm<FormValues>({
     resolver: zodResolver(shippingFormSchema),
     defaultValues: {
-      firstname: "",
-      lastname: "",
+      fullname: "",
       phonenumber: "",
       payphone: "",
       email: "",
@@ -91,8 +97,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
     getMe()
       .then(({ user }) => {
         const v = form.getValues();
-        if (!v.firstname) form.setValue("firstname", user.firstname);
-        if (!v.lastname) form.setValue("lastname", user.lastname);
+        if (!v.fullname) form.setValue("fullname", `${user.firstname} ${user.lastname}`.trim());
         if (!v.phonenumber && user.phoneNumber) form.setValue("phonenumber", user.phoneNumber);
         if (!v.email && user.email) form.setValue("email", user.email);
       })
@@ -102,7 +107,9 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   const county = form.watch("state");
   const deliveryFee = deliveryFeeFor(county, cart.subtotal); // 0 = free, null = confirmed after ordering
   const total = cart.subtotal; // delivery is paid separately
-  const payPhone = form.watch("payphone");
+  const deliveryPhone = form.watch("phonenumber");
+  // the number the prompt goes to: the delivery phone, unless they chose a different one
+  const effectivePayPhone = (otherPayPhone && form.watch("payphone")?.trim()) ? form.watch("payphone")!.trim() : deliveryPhone;
 
   // countdown for the 5-minute hold
   useEffect(() => {
@@ -144,12 +151,15 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
   useEffect(() => stopPolling, []);
 
   const onSubmit = async (values: FormValues) => {
+    const { firstName, lastName } = splitName(values.fullname);
+    // pay with the delivery number unless a different one was entered
+    const payWith = otherPayPhone && values.payphone?.trim() ? values.payphone.trim() : values.phonenumber;
     setPayState("sending");
     try {
       const res = await startCheckout(
         {
-          firstName: values.firstname,
-          lastName: values.lastname,
+          firstName,
+          lastName,
           phoneNumber: values.phonenumber,
           address: values.address,
           city: values.city,
@@ -158,11 +168,11 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
           country: "Kenya",
           email: values.email || undefined,
         },
-        values.payphone
+        payWith
       );
       setReference(res.reference);
       setHoldUntil(new Date(res.holdUntil).getTime());
-      setRetryPhone(values.payphone);
+      setRetryPhone(payWith);
       setMessage(res.message);
       if (!res.promptSent) {
         setPayState("failed");
@@ -210,30 +220,25 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <Step n={1} title="Your details">
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {(["firstname", "lastname"] as const).map((name) => (
-                <FormField
-                  key={name}
-                  control={form.control}
-                  name={name}
-                  render={({ field }) => (
-                    <div>
-                      <label className={labelClass}>{name === "firstname" ? "First name" : "Last name"}</label>
-                      <Input type="text" autoComplete={name === "firstname" ? "given-name" : "family-name"} {...field} className={inputBase} />
-                      <FormMessage className="pt-2 text-xs text-red-600" />
-                    </div>
-                  )}
-                />
-              ))}
-            </div>
+            <FormField
+              control={form.control}
+              name="fullname"
+              render={({ field }) => (
+                <div>
+                  <label className={labelClass}>Full name</label>
+                  <Input type="text" autoComplete="name" {...field} placeholder="e.g. Diko Dido" className={inputBase} />
+                  <FormMessage className="pt-2 text-xs text-red-600" />
+                </div>
+              )}
+            />
             <FormField
               control={form.control}
               name="phonenumber"
               render={({ field }) => (
                 <div>
-                  <label className={labelClass}>Phone number for delivery</label>
-                  <Input type="tel" autoComplete="tel" {...field} placeholder="0712 345 678" className={inputBase} />
-                  <p className="pt-2 text-xs text-espresso-600">We&apos;ll call or WhatsApp you on this number about your delivery.</p>
+                  <label className={labelClass}>Phone number</label>
+                  <Input type="tel" inputMode="tel" autoComplete="tel" {...field} placeholder="0712 345 678" className={inputBase} />
+                  <p className="pt-2 text-xs text-espresso-600">For delivery updates and your M-Pesa prompt.</p>
                   <FormMessage className="pt-1 text-xs text-red-600" />
                 </div>
               )}
@@ -245,14 +250,13 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 <div>
                   <label className={labelClass}>Email <span className="font-normal text-espresso-500">(optional)</span></label>
                   <Input type="email" autoComplete="email" {...field} disabled={!!firstname} placeholder="you@example.com" className={inputBase} />
-                  <p className="pt-2 text-xs text-espresso-600">{firstname ? "Your order confirmation goes to your account email." : "For your order confirmation."}</p>
                   <FormMessage className="pt-1 text-xs text-red-600" />
                 </div>
               )}
             />
           </Step>
 
-          <Step n={2} title="Delivery">
+          <Step n={2} title="Delivery address">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <FormField
                 control={form.control}
@@ -288,7 +292,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 render={({ field }) => (
                   <div>
                     <label className={labelClass}>Town / area</label>
-                    <Input type="text" {...field} placeholder="e.g. Kilimani" className={inputBase} />
+                    <Input type="text" autoComplete="address-level2" {...field} placeholder="e.g. Kilimani" className={inputBase} />
                     <FormMessage className="pt-2 text-xs text-red-600" />
                   </div>
                 )}
@@ -330,21 +334,50 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
               </div>
               <Smartphone className="h-5 w-5 text-espresso-600" />
             </div>
-            <FormField
-              control={form.control}
-              name="payphone"
-              render={({ field }) => (
-                <div>
-                  <label className={labelClass}>M-Pesa number to pay with</label>
-                  <Input type="tel" inputMode="tel" {...field} placeholder="0712 345 678" className={inputBase} />
-                  <p className="pt-2 text-xs text-espresso-600">Can be different from your delivery number. The payment prompt goes to this phone.</p>
-                  <FormMessage className="pt-1 text-xs text-red-600" />
-                </div>
-              )}
-            />
+
+            {!otherPayPhone ? (
+              <div className="rounded-xl bg-oat-100 px-4 py-3.5 text-sm text-espresso-800">
+                <p>
+                  The M-Pesa prompt goes to{" "}
+                  <strong className="text-espresso-900">{deliveryPhone?.trim() ? deliveryPhone : "your phone number above"}</strong>.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setOtherPayPhone(true)}
+                  className="mt-1 text-xs font-bold text-espresso-900 underline underline-offset-4"
+                >
+                  Pay from a different M-Pesa number
+                </button>
+              </div>
+            ) : (
+              <FormField
+                control={form.control}
+                name="payphone"
+                render={({ field }) => (
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <label className={labelClass}>M-Pesa number to pay with</label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtherPayPhone(false);
+                          form.setValue("payphone", "");
+                          form.clearErrors("payphone");
+                        }}
+                        className="mb-2 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900"
+                      >
+                        Use my number
+                      </button>
+                    </div>
+                    <Input type="tel" inputMode="tel" {...field} placeholder="0712 345 678" className={inputBase} autoFocus />
+                    <p className="pt-2 text-xs text-espresso-600">The prompt goes to this phone instead.</p>
+                    <FormMessage className="pt-1 text-xs text-red-600" />
+                  </div>
+                )}
+              />
+            )}
             <p className="text-sm text-espresso-700">
-              When you tap Pay, you&apos;ll get an M-Pesa prompt on that phone. Enter your M-Pesa PIN to complete your order. We hold your items
-              for 5 minutes while you pay.
+              Tap Pay and enter your M-Pesa PIN on the prompt to complete your order. We hold your items for 5 minutes while you pay.
             </p>
           </Step>
 
@@ -423,7 +456,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </div>
                 <h3 className="mt-5 font-display text-3xl text-espresso-900">Check your phone</h3>
                 <p className="mt-2 text-sm text-espresso-700">
-                  We sent an M-Pesa prompt to <strong className="text-espresso-900">{retryPhone || payPhone}</strong>. Enter your M-Pesa PIN to pay{" "}
+                  We sent an M-Pesa prompt to <strong className="text-espresso-900">{retryPhone || effectivePayPhone}</strong>. Enter your M-Pesa PIN to pay{" "}
                   <strong className="text-espresso-900">{formatKES(total)}</strong>.
                 </p>
                 <div className="mt-6 flex items-center justify-center gap-2 text-xs text-espresso-600">
@@ -474,7 +507,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </p>
                 <p className="mt-2 text-sm text-espresso-700">
                   {deliveryFee === 0 ? "Your Nairobi delivery is free. " : "We'll contact you soon with the delivery cost and timing. "}
-                  We&apos;ll keep you updated on {form.getValues("phonenumber")}.
+                  We&apos;ll keep you updated on {deliveryPhone}.
                 </p>
                 <p className="mt-4 rounded-xl bg-oat-100 px-3 py-2.5 text-xs text-espresso-800">
                   <strong>Last step:</strong> send us your order on WhatsApp so we can arrange your delivery.
@@ -486,8 +519,8 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                       receipt,
                       total,
                       items: cart.items,
-                      name: `${form.getValues("firstname")} ${form.getValues("lastname")}`.trim(),
-                      phone: form.getValues("phonenumber"),
+                      name: form.getValues("fullname"),
+                      phone: deliveryPhone,
                       town: form.getValues("city"),
                       county: form.getValues("state"),
                       address: form.getValues("address"),

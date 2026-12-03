@@ -3,14 +3,11 @@ import { KENYAN_PHONE_REGEX, KENYAN_PHONE_MESSAGE } from "@/lib/phone";
 
 
 export const shippingFormSchema = z.object({
-    firstname: z.string()
-        .min(2, { message: "Firstname must be at least 2 characters" })
-        .max(20, { message: "Firstname must be no more than 20 characters." })
-        .regex(/^[a-zA-Z]+$/, { message: "Firstname can only contain letters" }),
-    lastname: z.string()
-        .min(2, { message: "Lastname must be at least 2 characters" })
-        .max(20, { message: "Lastname must be no more than 20 characters" })
-        .regex(/^[a-zA-Z]+$/, { message: "Lastname can only contain letters" }),
+    // one field; split into first/last on submit. Requires at least two words.
+    fullname: z.string()
+        .trim()
+        .regex(/^[a-zA-Z]+(?:[ '-][a-zA-Z]+)+$/, { message: "Enter your first and last name" })
+        .max(60, { message: "Name is too long" }),
     phonenumber: z.string()
         .transform((v) => v.replace(/\s+/g, ""))
         .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: KENYAN_PHONE_MESSAGE })),
@@ -23,10 +20,11 @@ export const shippingFormSchema = z.object({
         .regex(/^[a-zA-Z\s'-]+$/, { message: "Select your county" }),
     address: z.string()
         .regex(/^[a-zA-Z0-9\s,.\-\/#']+$/, { message: "Address contains unsupported characters" }),
-    // the M-Pesa number to pay with (can be different from the delivery phone)
-    payphone: z.string()
-        .transform((v) => v.replace(/\s+/g, ""))
-        .pipe(z.string().regex(KENYAN_PHONE_REGEX, { message: "Enter the M-Pesa number to pay with, e.g. 0712 345 678" })),
+    // empty = pay with the delivery number; only filled when paying from a different phone
+    payphone: z.preprocess(
+        (v) => (typeof v === "string" ? v.replace(/\s+/g, "") : v),
+        z.union([z.literal(""), z.string().regex(KENYAN_PHONE_REGEX, { message: "Enter a valid M-Pesa number, e.g. 0712 345 678" })])
+    ).optional(),
     postalCode: z.string()
         .regex(/^\d{0,5}$/, { message: "Postal code is up to 5 digits" })
         .optional(),
