@@ -45,7 +45,7 @@ const labelClass = "mb-2 block text-xs font-bold text-espresso-900";
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="rounded-3xl border border-espresso-900/10 bg-white/60 p-5 sm:p-7">
-      <h2 className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">
+      <h2 className="flex items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-butter-600">
         <span className="flex h-7 w-7 items-center justify-center rounded-full bg-espresso-900 text-[11px] text-cream">{n}</span>
         {title}
       </h2>
@@ -401,7 +401,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
       {/* Summary */}
       <aside className="lg:sticky lg:top-28 lg:h-fit">
         <div className="rounded-3xl bg-oat-100 p-6 sm:p-7">
-          <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Order summary</h2>
+          <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-butter-600">Order summary</h2>
           <ul className="mt-5 space-y-4">
             {cart.items.map((item, index) => (
               <li key={index} className="flex gap-3">

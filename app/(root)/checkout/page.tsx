@@ -43,7 +43,7 @@ function CheckoutPage() {
             </Link>
             {paymentsEnabled ? (
                 <>
-                    <SectionHeading as="h1" eyebrow="Secure checkout" title="Check" accent="out." className="mt-4" />
+                    <SectionHeading as="h1" eyebrow="Secure checkout" title="Check" accent="out." className="mt-4" titleClassName="text-butter-600" />
                     <ShippingAddressForm cart={cart} />
                 </>
             ) : (
