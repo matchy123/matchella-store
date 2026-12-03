@@ -6,6 +6,7 @@ import { prisma } from '@/server/db';
 import { deliveryFeeFor } from '@/lib/delivery';
 import { KENYAN_COUNTIES } from '@/constants/states';
 import { StoreError } from './errors';
+import { isAdmin } from './admin-auth';
 
 export const HOLD_MINUTES = 5;
 
@@ -111,6 +112,7 @@ export async function releaseExpiredHolds() {
  */
 export async function createHeldOrder(ownerKey: string, shippingInput: Partial<ShippingInput> | undefined, customer?: { id: string; email: string } | null) {
     const shipping = validateShipping(shippingInput);
+    const admin = isAdmin(); // a signed-in admin may buy hidden products (the KES 1 test product)
     await releaseExpiredHolds();
 
     // only one unpaid order per shopper at a time
@@ -132,7 +134,7 @@ export async function createHeldOrder(ownerKey: string, shippingInput: Partial<S
 
                 // Hold the stock only if enough is left (protects against two people buying the last one)
                 for (const item of cart.items) {
-                    if (!item.variant.product.active) throw new StoreError(`${item.variant.product.name} is no longer available. Please update your bag.`, 409);
+                    if (!item.variant.product.active && !admin) throw new StoreError(`${item.variant.product.name} is no longer available. Please update your bag.`, 409);
                     const updated = await tx.productVariant.updateMany({
                         where: { id: item.variantId, stock: { gte: item.quantity } },
                         data: { stock: { decrement: item.quantity } },

@@ -23,6 +23,8 @@ import { getCart } from "@/services/cart";
 import useCartStore from "@/store/cartStore";
 import useFirstNameStore from "@/store/usernameStore";
 import { siteConfig } from "@/lib/site";
+import { whatsappOrderLink, whatsappPaidOrderLink } from "@/lib/whatsappOrder";
+import { FaWhatsapp } from "react-icons/fa";
 import toast from "react-hot-toast";
 import {
   Select,
@@ -349,6 +351,17 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
           <button type="submit" disabled={cart.subtotal === 0 || payState !== "idle"} className="btn btn-butter h-14 w-full text-xs">
             {payState === "sending" ? <Loader /> : <><Lock className="h-3.5 w-3.5" /> Pay {formatKES(total)} with M-Pesa</>}
           </button>
+          <p className="text-center text-xs text-espresso-600">
+            Questions, or rather order in a chat?{" "}
+            <a
+              href={whatsappOrderLink(cart.items, cart.subtotal)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 font-bold text-espresso-900 underline underline-offset-4"
+            >
+              <FaWhatsapp className="h-3.5 w-3.5" /> Chat with us on WhatsApp
+            </a>
+          </p>
         </form>
       </Form>
 
@@ -463,21 +476,33 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                   {deliveryFee === 0 ? "Your Nairobi delivery is free. " : "We'll contact you soon with the delivery cost and timing. "}
                   We&apos;ll keep you updated on {form.getValues("phonenumber")}.
                 </p>
-                <div className="mt-6 flex flex-col gap-2">
-                  {firstname ? (
-                    <Link href={`/customer/orders/${reference}/details`} className="btn btn-butter">View my order</Link>
-                  ) : (
-                    <Link href="/register" className="btn btn-butter">Create an account</Link>
-                  )}
-                  <Link href="/products" className="btn btn-outline">Continue shopping</Link>
+                <p className="mt-4 rounded-xl bg-oat-100 px-3 py-2.5 text-xs text-espresso-800">
+                  <strong>Last step:</strong> send us your order on WhatsApp so we can arrange your delivery.
+                </p>
+                <div className="mt-4 flex flex-col gap-2">
                   <a
-                    href={`https://wa.me/${siteConfig.whatsappNumber}?text=${encodeURIComponent(`Hi Matchella! About my order ${reference}`)}`}
+                    href={whatsappPaidOrderLink({
+                      reference,
+                      receipt,
+                      total,
+                      items: cart.items,
+                      name: `${form.getValues("firstname")} ${form.getValues("lastname")}`.trim(),
+                      phone: form.getValues("phonenumber"),
+                      town: form.getValues("city"),
+                      county: form.getValues("state"),
+                      address: form.getValues("address"),
+                    })}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn btn-outline"
+                    className="btn btn-butter"
                   >
-                    Questions? WhatsApp us
+                    <FaWhatsapp className="h-4 w-4" /> Send order on WhatsApp
                   </a>
+                  {firstname ? (
+                    <Link href={`/customer/orders/${reference}/details`} className="btn btn-outline">View my order</Link>
+                  ) : (
+                    <Link href="/products" className="btn btn-outline">Continue shopping</Link>
+                  )}
                 </div>
               </>
             )}

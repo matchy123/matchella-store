@@ -34,7 +34,7 @@ export default function FaqPage() {
                 </Q>
                 <Q q="How do I pay?">
                     {paymentsEnabled ? (
-                        <>With M-Pesa. At checkout, enter the M-Pesa number you want to pay with and you&apos;ll get a secure prompt on that phone. Enter your M-Pesa PIN to complete your order.</>
+                        <>With M-Pesa. At checkout, enter the M-Pesa number you want to pay with and you&apos;ll get a secure prompt on that phone. Enter your M-Pesa PIN to complete your order, then send us the order on WhatsApp so we can arrange delivery. Prefer to order in a chat? Tap <strong>Ask or order on WhatsApp</strong> in your bag.</>
                     ) : (
                         <>Add your sets to your bag and tap <strong>Order on WhatsApp</strong>. We&apos;ll confirm your order and delivery in the chat, then you pay with M-Pesa.</>
                     )}

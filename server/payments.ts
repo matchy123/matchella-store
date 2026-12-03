@@ -1,5 +1,6 @@
 import 'server-only';
 // Checkout payments with M-Pesa: send the prompt, follow the result, and settle the order.
+import { Prisma } from '@prisma/client';
 import { prisma } from './db';
 import { StoreError } from './errors';
 import { createHeldOrder, HOLD_MINUTES, releaseExpiredHolds, toOrderDTO, type ShippingInput } from './orders';
@@ -115,10 +116,33 @@ async function settle(paymentId: string, outcome: Outcome) {
         return;
     }
 
-    const claimed = await prisma.payment.updateMany({
-        where: { id: payment.id, status: 'PENDING' },
-        data: { status: 'PAID', resultCode: 0, resultDesc: outcome.resultDesc, mpesaReceipt: outcome.receipt, rawCallback: (outcome.raw as any) ?? undefined },
-    });
+    // An M-Pesa receipt can only ever pay for one thing
+    if (outcome.receipt) {
+        const used = await prisma.payment.findFirst({ where: { mpesaReceipt: outcome.receipt, id: { not: payment.id } }, select: { id: true } });
+        if (used) {
+            console.error('[payments] receipt already used', outcome.receipt);
+            await prisma.payment.updateMany({
+                where: { id: payment.id, status: 'PENDING' },
+                data: { status: 'FAILED', resultCode: outcome.resultCode, resultDesc: `Receipt ${outcome.receipt} was already used for another payment` },
+            });
+            return;
+        }
+    }
+
+    let claimed: { count: number };
+    try {
+        claimed = await prisma.payment.updateMany({
+            where: { id: payment.id, status: 'PENDING' },
+            data: { status: 'PAID', resultCode: 0, resultDesc: outcome.resultDesc, mpesaReceipt: outcome.receipt, rawCallback: (outcome.raw as any) ?? undefined },
+        });
+    } catch (err) {
+        // the receipt is unique in the database: a second use is refused here too
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+            console.error('[payments] receipt already used (unique)', outcome.receipt);
+            return;
+        }
+        throw err;
+    }
     if (claimed.count === 0 || payment.isTest || !payment.order) return; // already handled, or an admin test
 
     const order = payment.order;
@@ -168,13 +192,32 @@ export async function handleCallback(body: unknown) {
         console.warn('[payments] callback for unknown checkout request', cb.checkoutRequestId);
         return;
     }
+    if (cb.resultCode === 0 && payment.checkoutRequestId && !payment.checkoutRequestId.startsWith('ws_SIM_')) {
+        // Never trust a "paid" callback on its own: ask Safaricom directly about this prompt
+        let confirmed: Awaited<ReturnType<typeof stkQuery>> | null = null;
+        try {
+            confirmed = await stkQuery(payment.checkoutRequestId);
+        } catch (err) {
+            console.error('[payments] could not confirm callback with Safaricom', (err as Error).message);
+        }
+        if (!confirmed || confirmed.state === 'pending') {
+            // keep the callback's details (receipt, amount, payer); the status check confirms and settles shortly
+            await prisma.payment.updateMany({ where: { id: payment.id, status: 'PENDING' }, data: { rawCallback: body as any } });
+            return;
+        }
+        if (confirmed.resultCode !== 0) {
+            console.warn('[payments] callback said paid but Safaricom says', confirmed.resultCode, cb.checkoutRequestId);
+            await settle(payment.id, { resultCode: confirmed.resultCode, resultDesc: confirmed.resultDesc, raw: body });
+            return;
+        }
+    }
     await settle(payment.id, { resultCode: cb.resultCode, resultDesc: cb.resultDesc, amount: cb.amount, receipt: cb.receipt, raw: body });
 }
 
 // Don't ask Safaricom about the same prompt more than every few seconds
 const lastQuery: Map<string, number> = ((globalThis as any).__matchellaLastQuery ??= new Map());
 
-async function refreshPending(payment: { id: string; checkoutRequestId: string | null; createdAt: Date; status: string }) {
+async function refreshPending(payment: { id: string; checkoutRequestId: string | null; createdAt: Date; status: string; rawCallback?: unknown }) {
     if (payment.status !== 'PENDING' || !payment.checkoutRequestId) return;
     const age = Date.now() - payment.createdAt.getTime();
     const simulated = payment.checkoutRequestId.startsWith('ws_SIM_');
@@ -184,7 +227,18 @@ async function refreshPending(payment: { id: string; checkoutRequestId: string |
     lastQuery.set(payment.id, Date.now());
     try {
         const result = await stkQuery(payment.checkoutRequestId);
-        if (result.state === 'done') await settle(payment.id, { resultCode: result.resultCode, resultDesc: result.resultDesc, receipt: result.receipt });
+        if (result.state === 'done') {
+            // a callback that arrived earlier (kept until confirmed) has the receipt, amount and payer
+            const stored = payment.rawCallback ? parseCallback(payment.rawCallback) : null;
+            const cb = stored && stored.checkoutRequestId === payment.checkoutRequestId && stored.resultCode === 0 && result.resultCode === 0 ? stored : null;
+            await settle(payment.id, {
+                resultCode: result.resultCode,
+                resultDesc: result.resultDesc,
+                receipt: cb?.receipt ?? result.receipt,
+                amount: cb?.amount,
+                raw: cb ? payment.rawCallback : undefined,
+            });
+        }
         else if (age > 3 * 60_000) await settle(payment.id, { resultCode: 1037, resultDesc: 'No response from the phone' });
     } catch (err) {
         console.error('[payments] status check failed', (err as Error).message);

@@ -228,7 +228,12 @@ function CartPage() {
                     <p className="mt-3 text-center text-xs text-red-600">Remove sold-out items to continue.</p>
                   </>
                 ) : paymentsEnabled ? (
-                  <Link href="/checkout" className="btn btn-butter mt-6 w-full">Checkout</Link>
+                  <>
+                    <Link href="/checkout" className="btn btn-butter mt-6 w-full">Checkout</Link>
+                    <a href={whatsappOrderLink(cart.items, cart.subtotal)} target="_blank" rel="noopener noreferrer" className="btn btn-outline mt-3 w-full">
+                      <FaWhatsapp className="h-4 w-4" /> Ask or order on WhatsApp
+                    </a>
+                  </>
                 ) : (
                   <a href={whatsappOrderLink(cart.items, cart.subtotal)} target="_blank" rel="noopener noreferrer" className="btn btn-butter mt-6 w-full">
                     <FaWhatsapp className="h-4 w-4" /> Order on WhatsApp

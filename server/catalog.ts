@@ -1,5 +1,6 @@
 import 'server-only';
 // Reading products from the database, in the shape the storefront expects.
+import { isAdmin } from './admin-auth';
 import type { Prisma, Audience, HomeRow } from '@prisma/client';
 import { prisma } from '@/server/db';
 import { sortSizes } from '@/lib/sizes';
@@ -94,7 +95,8 @@ export async function queryProducts({ audience, category, search, colors, sizes,
 
 export async function findProductBySlug(slug: string) {
     await releaseExpiredHolds();
-    const row = await prisma.product.findFirst({ where: { slug, active: true }, include: productInclude });
+    // hidden products open only for a signed-in admin (e.g. the KES 1 test product)
+    const row = await prisma.product.findFirst({ where: { slug, ...(isAdmin() ? {} : { active: true }) }, include: productInclude });
     return row ? toProductDTO(row) : null;
 }
 

@@ -5,6 +5,7 @@ import { prisma } from '@/server/db';
 import { productInclude, toProductDTO } from './catalog';
 import { StoreError } from './errors';
 import { releaseExpiredHolds } from './orders';
+import { isAdmin } from './admin-auth';
 
 const cartInclude = {
     items: {
@@ -41,7 +42,7 @@ export async function getCart(ownerKey: string) {
 
 async function findVariant(productId: string, color: string, size: string) {
     const variant = await prisma.productVariant.findFirst({
-        where: { productId, size, colour: { name: color }, product: { active: true } },
+        where: { productId, size, colour: { name: color }, ...(isAdmin() ? {} : { product: { active: true } }) },
     });
     if (!variant) throw new StoreError('This size or colour is not available', 404);
     return variant;
