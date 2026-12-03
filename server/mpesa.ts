@@ -35,6 +35,18 @@ export function callbackUrl() {
     return `${e.callbackBase.replace(/\/$/, '')}/api/payments/callback/${e.callbackSecret}`;
 }
 
+// Where results are sent, without the secret part (shown on the admin Payments page)
+export function callbackOrigin() {
+    try {
+        return new URL(callbackUrl()).origin;
+    } catch {
+        return env().callbackBase;
+    }
+}
+
+// Safaricom can only deliver results (receipt, amount, payer) to a public https address
+export const callbackReachable = () => /^https:\/\//.test(callbackOrigin()) && !/localhost|127\.0\.0\.1/.test(callbackOrigin());
+
 // ── Access token (cached until shortly before it expires) ──
 let cachedToken: { value: string; expiresAt: number } | null = null;
 

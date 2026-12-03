@@ -79,8 +79,15 @@ async function settle(paymentId: string, outcome: Outcome) {
 
     // Safaricom may report the same payment twice: only fill in a missing receipt after the first time
     if (payment.status !== 'PENDING') {
-        if (payment.status === 'PAID' && !payment.mpesaReceipt && outcome.receipt) {
-            await prisma.payment.update({ where: { id: payment.id }, data: { mpesaReceipt: outcome.receipt } });
+        // (and keep the callback's details: amount, payer number, time)
+        if (payment.status === 'PAID' && ((!payment.mpesaReceipt && outcome.receipt) || (!payment.rawCallback && outcome.raw))) {
+            await prisma.payment.update({
+                where: { id: payment.id },
+                data: {
+                    mpesaReceipt: payment.mpesaReceipt ?? outcome.receipt,
+                    rawCallback: payment.rawCallback ? undefined : ((outcome.raw as any) ?? undefined),
+                },
+            });
         }
         return;
     }
@@ -232,16 +239,40 @@ export async function startTestPayment(phoneInput: unknown, amountInput: unknown
     return { id: payment.id, mode: mpesaMode() };
 }
 
+// What Safaricom reported for a payment: from its callback when it arrived, otherwise from the status check
+function testPaymentView(payment: {
+    id: string; status: string; mpesaReceipt: string | null; resultCode: number | null; resultDesc: string | null;
+    amount: number; phone: string; rawCallback: unknown; createdAt: Date;
+}) {
+    const cb = payment.rawCallback ? parseCallback(payment.rawCallback) : null;
+    return {
+        id: payment.id,
+        status: payment.status as 'PENDING' | 'PAID' | 'FAILED',
+        receipt: payment.mpesaReceipt,
+        message: payment.status === 'PENDING' ? 'Waiting for the PIN…' : friendlyResult(payment.resultCode ?? -1, payment.resultDesc ?? ''),
+        resultCode: payment.resultCode,
+        resultDesc: payment.resultDesc,
+        amount: payment.amount,
+        phone: payment.phone,
+        createdAt: payment.createdAt,
+        // only in Safaricom's callback:
+        callbackReceived: Boolean(cb),
+        paidAmount: cb?.amount ?? null,
+        payerPhone: cb?.phone ?? null,
+        transactionDate: cb?.transactionDate ?? null, // YYYYMMDDHHmmss, Kenyan time
+    };
+}
+
 export async function testPaymentStatus(id: string) {
     let payment = await prisma.payment.findUnique({ where: { id } });
     if (!payment || !payment.isTest) throw new StoreError('Test payment not found', 404);
     await refreshPending(payment);
     payment = await prisma.payment.findUniqueOrThrow({ where: { id } });
-    return {
-        status: payment.status,
-        receipt: payment.mpesaReceipt,
-        message: payment.status === 'PENDING' ? 'Waiting for the PIN…' : friendlyResult(payment.resultCode ?? -1, payment.resultDesc ?? ''),
-        amount: payment.amount,
-        phone: payment.phone,
-    };
+    return testPaymentView(payment);
+}
+
+/** The latest admin test payments, newest first. */
+export async function recentTestPayments() {
+    const rows = await prisma.payment.findMany({ where: { isTest: true }, orderBy: { createdAt: 'desc' }, take: 10 });
+    return rows.map(testPaymentView);
 }
