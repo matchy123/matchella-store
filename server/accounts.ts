@@ -45,6 +45,15 @@ export function publicProfile(c: CustomerRow) {
 
 // Moves what this browser collected as a guest into the customer's account
 async function adoptGuestData(customerId: string) {
+    // never let this block a sign-in: the shopper is already signed in by now
+    try {
+        await moveGuestData(customerId);
+    } catch (err) {
+        console.error('[accounts] could not move guest bag/wishlist/orders', (err as Error)?.message);
+    }
+}
+
+async function moveGuestData(customerId: string) {
     const guestKey = visitorId();
     const accountKey = `customer:${customerId}`;
     await prisma.$transaction(async (tx) => {
