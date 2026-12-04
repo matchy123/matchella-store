@@ -32,8 +32,8 @@ export const FooterSections: { title: string; links: FooterLink[] }[] = [
     {
         title: 'Follow',
         links: [
-            { href: siteConfig.social.instagram, label: 'Instagram', external: true },
             { href: siteConfig.social.tiktok, label: 'TikTok', external: true },
+            { href: siteConfig.social.instagram, label: 'Instagram', external: true },
             { href: `https://wa.me/${siteConfig.whatsappNumber}`, label: 'WhatsApp', external: true },
         ].filter((l) => isRealLink(l.href)),
     },

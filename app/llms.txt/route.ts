@@ -24,6 +24,8 @@ export async function GET() {
 - Payment: M-Pesa.
 - Exchanges: within ${siteConfig.exchangeDays} days.
 - Order or ask on WhatsApp: https://wa.me/${siteConfig.whatsappNumber}
+- TikTok (main channel): ${siteConfig.social.tiktok}
+- Instagram: ${siteConfig.social.instagram}
 
 ## Women's pajamas
 ${group('WOMEN')}

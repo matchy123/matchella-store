@@ -19,10 +19,10 @@ export const siteConfig = {
   // Matchella WhatsApp number (international format, no + or spaces)
   whatsappNumber: '254701021607',
   freeDeliveryThreshold: 5000,
-  // CONFIRM: add the real profile links, e.g. https://www.instagram.com/<handle>
+  // official profiles; TikTok first (the main channel) everywhere they are listed
   social: {
-    instagram: '#',
-    tiktok: '#',
+    tiktok: 'https://www.tiktok.com/@_matchella__',
+    instagram: 'https://www.instagram.com/_matchella_/',
   },
   // Delivery is quoted per order (except free Nairobi orders over the threshold) and paid into the till.
   // CONFIRM: typical delivery times shown on the site

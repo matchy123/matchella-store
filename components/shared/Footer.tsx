@@ -20,8 +20,8 @@ export default function Footer() {
                         </p>
                         <div className="mt-5 flex items-center gap-2">
                             {[
-                                { href: siteConfig.social.instagram, label: 'Instagram', icon: <Instagram strokeWidth={1.75} className="h-4 w-4" /> },
                                 { href: siteConfig.social.tiktok, label: 'TikTok', icon: <FaTiktok className="h-3.5 w-3.5" /> },
+                                { href: siteConfig.social.instagram, label: 'Instagram', icon: <Instagram strokeWidth={1.75} className="h-4 w-4" /> },
                                 { href: `https://wa.me/${siteConfig.whatsappNumber}`, label: 'WhatsApp', icon: <FaWhatsapp className="h-4 w-4" /> },
                             ].filter((s) => isRealLink(s.href)).map((s) => (
                                 <Link

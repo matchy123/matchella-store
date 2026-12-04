@@ -39,11 +39,11 @@ export default function ContactPage() {
             {(isRealLink(siteConfig.social.instagram) || isRealLink(siteConfig.social.tiktok)) && (
                 <InfoSection title="Follow along">
                     <div className="flex gap-3">
-                        {isRealLink(siteConfig.social.instagram) && (
-                            <Link href={siteConfig.social.instagram} className="btn btn-outline btn-sm"><Instagram className="h-4 w-4" /> Instagram</Link>
-                        )}
                         {isRealLink(siteConfig.social.tiktok) && (
                             <Link href={siteConfig.social.tiktok} className="btn btn-outline btn-sm"><FaTiktok className="h-3.5 w-3.5" /> TikTok</Link>
+                        )}
+                        {isRealLink(siteConfig.social.instagram) && (
+                            <Link href={siteConfig.social.instagram} className="btn btn-outline btn-sm"><Instagram className="h-4 w-4" /> Instagram</Link>
                         )}
                     </div>
                 </InfoSection>
