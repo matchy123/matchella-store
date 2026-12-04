@@ -67,7 +67,7 @@ function ProductCard({ product }: { product: Product }) {
             </div>
 
             <Link href={`/products/${product.slug}`} className="mt-3 block">
-                <h3 className="line-clamp-2 text-sm font-bold leading-snug text-espresso-900">
+                <h3 className="text-sm font-bold leading-snug text-espresso-900 [overflow-wrap:anywhere]">
                     {product.name}
                 </h3>
             </Link>

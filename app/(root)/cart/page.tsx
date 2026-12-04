@@ -150,7 +150,7 @@ function CartPage() {
                       <div className="flex min-w-0 flex-1 flex-col">
                         <div className="flex items-start justify-between gap-4">
                           <div className="min-w-0">
-                            <Link href={`/products/${item.product.slug}`} className="block truncate text-sm font-bold text-espresso-900 hover:underline">
+                            <Link href={`/products/${item.product.slug}`} className="block text-sm font-bold leading-snug text-espresso-900 hover:underline">
                               {item.product.name}
                             </Link>
                             <p className="mt-1 text-xs text-espresso-600">

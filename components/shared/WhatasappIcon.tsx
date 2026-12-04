@@ -12,7 +12,7 @@ export default function WhatsappIcon() {
         rel="noopener noreferrer"
         aria-label="Chat with Matchella on WhatsApp"
       >
-        <FaWhatsapp className="h-14 w-14 rounded-full bg-[#25D366] p-3 text-white shadow-lg transition-opacity hover:opacity-90" />
+        <FaWhatsapp className="h-12 w-12 rounded-full bg-[#25D366] p-2.5 text-white shadow-lg transition-opacity hover:opacity-90 sm:h-14 sm:w-14 sm:p-3" />
       </Link>
     </div>
   )

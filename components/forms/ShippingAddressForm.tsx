@@ -332,7 +332,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </span>
                 <MpesaMark />
               </div>
-              <Smartphone className="h-5 w-5 text-espresso-600" />
+              <Smartphone className="hidden h-5 w-5 shrink-0 text-espresso-600 min-[360px]:block" />
             </div>
 
             {!otherPayPhone ? (
@@ -381,8 +381,8 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
             </p>
           </Step>
 
-          <button type="submit" disabled={cart.subtotal === 0 || payState !== "idle"} className="btn btn-butter h-14 w-full text-xs">
-            {payState === "sending" ? <Loader /> : <><Lock className="h-3.5 w-3.5" /> Pay {formatKES(total)} with M-Pesa</>}
+          <button type="submit" disabled={cart.subtotal === 0 || payState !== "idle"} className="btn btn-butter min-h-14 w-full px-4 text-center text-xs leading-tight tracking-[0.1em] sm:tracking-[0.14em]">
+            {payState === "sending" ? <Loader /> : <><Lock className="h-3.5 w-3.5 shrink-0" /> <span>Pay {formatKES(total)}<span className="hidden min-[360px]:inline"> with M-Pesa</span></span></>}
           </button>
           <p className="text-center text-xs text-espresso-600">
             Questions, or rather order in a chat?{" "}
@@ -413,7 +413,7 @@ export default function ShippingAddressForm({ cart }: { cart: Cart }) {
                 </div>
                 <div className="flex min-w-0 flex-1 justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-espresso-900">{item.product.name}</p>
+                    <p className="text-sm font-bold leading-snug text-espresso-900">{item.product.name}</p>
                     <p className="mt-0.5 text-xs text-espresso-600">{item.color} · Size {item.size}</p>
                   </div>
                   <p className="shrink-0 text-sm text-espresso-900">{formatKES(item.subtotal)}</p>

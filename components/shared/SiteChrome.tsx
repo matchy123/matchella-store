@@ -15,7 +15,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
             <AnnouncementBar />
             <Navbar />
             <div className="flex-1">{children}</div>
-            <WhatsappIcon />
+            {!['/cart', '/checkout'].includes(pathname) && <WhatsappIcon />}
             <Footer />
         </>
     );

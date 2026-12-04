@@ -16,24 +16,24 @@ export default function DeliveryPage() {
         >
             <InfoSection title="Delivery costs">
                 <div className="overflow-hidden rounded-2xl border border-espresso-900/10">
-                    <table className="w-full text-left text-sm">
+                    <table className="w-full text-left text-xs sm:text-sm">
                         <thead className="bg-oat-100 text-espresso-900">
                             <tr>
-                                <th className="px-4 py-3 font-bold">Where</th>
-                                <th className="px-4 py-3 font-bold">Delivery cost</th>
-                                <th className="px-4 py-3 font-bold">Arrives in</th>
+                                <th className="px-3 py-3 sm:px-4 font-bold">Where</th>
+                                <th className="px-3 py-3 sm:px-4 font-bold">Delivery cost</th>
+                                <th className="px-3 py-3 sm:px-4 font-bold">Arrives in</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-espresso-900/10">
                             <tr>
-                                <td className="px-4 py-3">Nairobi</td>
-                                <td className="px-4 py-3"><strong>Free over {formatKES(siteConfig.freeDeliveryThreshold)}</strong>, otherwise confirmed after ordering</td>
-                                <td className="px-4 py-3">{d.nairobiDays}</td>
+                                <td className="px-3 py-3 sm:px-4">Nairobi</td>
+                                <td className="px-3 py-3 sm:px-4"><strong>Free over {formatKES(siteConfig.freeDeliveryThreshold)}</strong>, otherwise confirmed after ordering</td>
+                                <td className="px-3 py-3 sm:px-4">{d.nairobiDays}</td>
                             </tr>
                             <tr>
-                                <td className="px-4 py-3">Rest of Kenya</td>
-                                <td className="px-4 py-3">Confirmed after ordering</td>
-                                <td className="px-4 py-3">{d.countrywideDays}</td>
+                                <td className="px-3 py-3 sm:px-4">Rest of Kenya</td>
+                                <td className="px-3 py-3 sm:px-4">Confirmed after ordering</td>
+                                <td className="px-3 py-3 sm:px-4">{d.countrywideDays}</td>
                             </tr>
                         </tbody>
                     </table>

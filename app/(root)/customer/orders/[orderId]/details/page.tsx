@@ -93,7 +93,7 @@ export default function OrderDetailsPage({ params: { orderId } }: { params: { or
                 </Link>
                 <div className="flex min-w-0 flex-1 justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-espresso-900">{item.product?.name}</p>
+                    <p className="text-sm font-bold leading-snug text-espresso-900">{item.product?.name}</p>
                     <p className="mt-0.5 text-xs text-espresso-600">{item.color} · Size {item.size} · Qty {item.quantity}</p>
                   </div>
                   <p className="shrink-0 text-sm text-espresso-900">{formatKES(item.subtotal)}</p>

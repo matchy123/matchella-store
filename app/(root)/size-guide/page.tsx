@@ -20,13 +20,13 @@ const kids = [
 function Table({ head, rows }: { head: string[]; rows: string[][] }) {
     return (
         <div className="overflow-x-auto rounded-2xl border border-espresso-900/10">
-            <table className="w-full min-w-[420px] text-left text-sm">
+            <table className="w-full text-left text-xs sm:text-sm">
                 <thead className="bg-oat-100 text-espresso-900">
-                    <tr>{head.map((h) => <th key={h} className="px-4 py-3 font-bold">{h}</th>)}</tr>
+                    <tr>{head.map((h) => <th key={h} className="px-2.5 py-3 font-bold sm:px-4">{h}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-espresso-900/10">
                     {rows.map((r) => (
-                        <tr key={r[0]}>{r.map((c, i) => <td key={i} className={`px-4 py-3 ${i === 0 ? 'font-bold text-espresso-900' : ''}`}>{c}</td>)}</tr>
+                        <tr key={r[0]}>{r.map((c, i) => <td key={i} className={`whitespace-nowrap px-2.5 py-3 sm:px-4 ${i === 0 ? 'font-bold text-espresso-900' : ''}`}>{c}</td>)}</tr>
                     ))}
                 </tbody>
             </table>
@@ -43,10 +43,10 @@ export default function SizeGuidePage() {
             intro="Our pajamas have a relaxed, comfortable fit. If you are between sizes, choose the bigger one for a looser feel. All measurements are body measurements in centimetres."
         >
             <InfoSection title="Women">
-                <Table head={['Size', 'Bust (cm)', 'Waist (cm)', 'Hip (cm)']} rows={women.map((w) => [w.size, w.bust, w.waist, w.hip])} />
+                <Table head={['Size', 'Bust', 'Waist', 'Hip']} rows={women.map((w) => [w.size, w.bust, w.waist, w.hip])} />
             </InfoSection>
             <InfoSection title="Kids">
-                <Table head={['Size', 'Height (cm)', 'Chest (cm)']} rows={kids.map((k) => [k.size, k.height, k.chest])} />
+                <Table head={['Size', 'Height', 'Chest']} rows={kids.map((k) => [k.size, k.height, k.chest])} />
                 <p>Kids&apos; sets come in sizes 10, 12, 14 and 16.</p>
             </InfoSection>
             <InfoSection title="How to measure">
