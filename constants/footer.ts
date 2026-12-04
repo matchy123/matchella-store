@@ -27,6 +27,7 @@ export const FooterSections: { title: string; links: FooterLink[] }[] = [
             { href: '/about', label: 'Our Story' },
             { href: '/contact', label: 'Contact Us' },
             { href: '/terms', label: 'Terms of Service' },
+            { href: '/privacy', label: 'Privacy Policy' },
         ],
     },
     {

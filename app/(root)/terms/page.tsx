@@ -36,7 +36,7 @@ export default function TermsPage() {
             <InfoSection title="Your information">
                 <p>
                     We only use your details to process and deliver your order and to contact you about it. We never
-                    sell your information. If you subscribe to our newsletter you can unsubscribe at any time.
+                    sell your information. See our <Link href="/privacy" className="font-bold text-espresso-900 underline underline-offset-4">Privacy Policy</Link> for details.
                 </p>
             </InfoSection>
             <InfoSection title="Contact">
