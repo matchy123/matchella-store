@@ -91,12 +91,12 @@ export default function OrderDetailsPage({ params: { orderId } }: { params: { or
                 <Link href={`/products/${item.product?.slug}`} className="relative h-24 w-20 shrink-0 overflow-hidden rounded-xl bg-oat-100">
                   {item.product?.images?.[0] && <Image src={item.product.images[0]} alt={item.product.name} fill sizes="80px" className="object-cover" />}
                 </Link>
-                <div className="flex min-w-0 flex-1 justify-between gap-3">
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold leading-snug text-espresso-900">{item.product?.name}</p>
                     <p className="mt-0.5 text-xs text-espresso-600">{item.color} · Size {item.size} · Qty {item.quantity}</p>
                   </div>
-                  <p className="shrink-0 text-sm text-espresso-900">{formatKES(item.subtotal)}</p>
+                  <p className="shrink-0 text-sm font-bold text-espresso-900 sm:font-normal">{formatKES(item.subtotal)}</p>
                 </div>
               </li>
             ))}
