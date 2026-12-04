@@ -46,6 +46,8 @@ export const metadata: Metadata = {
   keywords: ["pajamas", "pajamas Kenya", "pajamas Nairobi", "cotton pajamas", "women pajamas", "kids pajamas", "pajama sets", "sleepwear Kenya", "nightwear Kenya", "matching pajamas", "Matchella"],
   alternates: { canonical: "/" },
   applicationName: "Matchella",
+  // Google Search Console ownership (backup to public/google963e89cdb67c645e.html)
+  verification: { google: "-8eFKYv8q71EWLfQMrV-aTbOYMkoZa3YK3cc0gbDfIY" },
   category: "shopping",
   openGraph: {
     type: "website",
