@@ -1,8 +1,16 @@
+function siteUrl() {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(/\/+$/, '');
+  const isProd = process.env.NODE_ENV === 'production';
+  if (fromEnv && !(isProd && /localhost|127\.0\.0\.1/.test(fromEnv))) return fromEnv;
+  return isProd ? 'https://matchella.co.ke' : 'http://localhost:3000';
+}
+
 // Brand-wide settings. Values marked CONFIRM are placeholders the owner should check before launch.
 export const siteConfig = {
   name: 'Matchella',
-  // the live domain in production (sitemap, robots, share links, structured data); localhost in dev
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? (process.env.NODE_ENV === 'production' ? 'https://matchella.co.ke' : 'http://localhost:3000'),
+  // the live domain in production (sitemap, robots, share links, structured data); localhost in dev.
+  // A localhost value is ignored in production so Google is never sent to localhost.
+  url: siteUrl(),
   tagline: 'High-quality cotton pajamas for women and kids.',
   description:
     'Matchella makes soft, high-quality cotton pajamas for women and kids. Breathable, made to last and delivered across Kenya.',
