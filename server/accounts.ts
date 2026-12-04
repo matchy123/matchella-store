@@ -127,7 +127,8 @@ export async function signIn(emailInput: unknown, passwordInput: unknown, client
     const valid = await verifyPassword(password, customer?.passwordHash ?? (await getDummyHash()));
     if (!customer || !valid) {
         await Promise.all(keys.map((k) => recordAttempt(k, WINDOW)));
-        throw new StoreError('Incorrect email or password', 401);
+        // same message whether or not the email has an account; also guides people who signed up with Google
+        throw new StoreError('Incorrect email or password. If you signed up with Google, tap Continue with Google, or use Forgot password to set one.', 401);
     }
     await clearAttempts(keys[0]);
     await startCustomerSession(customer.id);
