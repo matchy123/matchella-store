@@ -6,6 +6,7 @@ import { siteConfig } from '@/lib/site';
 import { formatKES } from '@/lib/format';
 import { deliveryTimeFor } from '@/lib/delivery';
 import { sendEmail } from './email';
+import { StoreError } from './errors';
 
 type PaidOrder = Order & { items: OrderItem[]; payments: Payment[] };
 
@@ -95,4 +96,25 @@ export async function notifyOrderPaid(order: PaidOrder) {
     for (const r of results) {
         if (r.status === 'rejected') console.error(`[notify] email for ${order.reference} failed:`, (r.reason as Error)?.message);
     }
+}
+
+/** Admin "Send test alert": a sample shop alert through the same path as real orders. Returns where it went (partly hidden). */
+export async function sendTestShopAlert() {
+    const to = process.env.ORDER_ALERT_EMAIL?.trim();
+    if (!to) throw new StoreError('ORDER_ALERT_EMAIL is not set in Vercel yet, so there is nowhere to send alerts.', 400);
+    const now = new Date();
+    const sample = {
+        id: 'test', reference: 'TEST-ALERT', ownerKey: 'test', customerId: null, email: null,
+        status: 'PAID', paymentStatus: 'PAID',
+        firstName: 'Test', lastName: 'Customer', phone: '0712 345 678',
+        address: 'Sample Apartments, House 4', town: 'Kilimani', county: 'Nairobi',
+        subtotal: 2800, deliveryFee: null, deliveryPaid: false, total: 2800, reservedUntil: null,
+        adminNote: 'TEST ALERT: this is not a real order. If you can see this on your phone, order alerts are working.',
+        createdAt: now, updatedAt: now,
+        items: [{ productName: 'Cream Peach Muslin Pajama Set', colour: 'white', size: 'XL', quantity: 1, unitPrice: 2800 }],
+        payments: [{ status: 'PAID', mpesaReceipt: 'TEST000000' }],
+    } as unknown as PaidOrder;
+    await alertShop(sample);
+    const [user, domain] = to.split('@');
+    return { sentTo: `${user.slice(0, 3)}***@${domain}` };
 }

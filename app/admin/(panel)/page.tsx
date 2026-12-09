@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Package, Truck, Clock, EyeOff, Plus } from 'lucide-react';
+import { Package, Truck, Clock, EyeOff, Plus, Bell } from 'lucide-react';
 import { adminFetch } from '@/lib/adminApi';
 
 type Stats = {
@@ -22,6 +22,19 @@ export default function AdminDashboard() {
     }, []);
 
     const card = 'rounded-3xl bg-cream p-5 shadow-sm transition-colors hover:bg-white';
+    const [alertState, setAlertState] = useState<'idle' | 'sending'>('idle');
+    const [alertMsg, setAlertMsg] = useState('');
+    const sendTestAlert = async () => {
+        setAlertState('sending'); setAlertMsg('');
+        try {
+            const r = await adminFetch<{ sentTo: string }>('/api/admin/notifications/test', { method: 'POST', body: {} });
+            setAlertMsg('Sent to ' + r.sentTo + '. Check your phone (and Spam, the first time).');
+        } catch (e) {
+            setAlertMsg((e as Error).message);
+        } finally {
+            setAlertState('idle');
+        }
+    };
 
     return (
         <div className="max-w-5xl">
@@ -53,6 +66,17 @@ export default function AdminDashboard() {
                     <p className="text-sm text-espresso-600">Hidden products</p>
                 </Link>
             </div>
+
+            <section className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-3xl bg-cream p-6 shadow-sm">
+                <div>
+                    <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Order alerts</h2>
+                    <p className="mt-2 text-sm text-espresso-600">Every paid order is emailed to you. Send a sample to check it reaches your phone.</p>
+                    {alertMsg && <p className="mt-2 text-sm font-bold text-espresso-900">{alertMsg}</p>}
+                </div>
+                <button onClick={sendTestAlert} disabled={alertState === 'sending'} className="btn btn-outline btn-sm">
+                    <Bell className="h-3.5 w-3.5" /> {alertState === 'sending' ? 'Sending…' : 'Send test alert'}
+                </button>
+            </section>
 
             <section className="mt-10 rounded-3xl bg-cream p-6 shadow-sm">
                 <h2 className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Low stock (2 or fewer)</h2>
