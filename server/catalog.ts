@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 // Reading products from the database, in the shape the storefront expects.
 import { isAdmin } from './admin-auth';
 import type { Prisma, Audience, HomeRow } from '@prisma/client';
@@ -93,12 +94,13 @@ export async function queryProducts({ audience, category, search, colors, sizes,
     };
 }
 
-export async function findProductBySlug(slug: string) {
+// cache(): the layout (title, structured data) and the page share one database read per request
+export const findProductBySlug = cache(async function findProductBySlug(slug: string) {
     await releaseExpiredHolds();
     // hidden products open only for a signed-in admin (e.g. the KES 1 test product)
     const row = await prisma.product.findFirst({ where: { slug, ...(isAdmin() ? {} : { active: true }) }, include: productInclude });
     return row ? toProductDTO(row) : null;
-}
+});
 
 export async function listActiveProductSlugs() {
     return prisma.product.findMany({ where: { active: true }, select: { slug: true, updatedAt: true } });
