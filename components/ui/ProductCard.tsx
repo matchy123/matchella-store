@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 import { colorHex } from "@/lib/colors";
 import useWishlistStore from "@/store/favoriteProductStore";
 
-function ProductCard({ product }: { product: Product }) {
+function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
     const [isHovered, setIsHovered] = useState(false);
     const saved = useWishlistStore((s) => s.savedIds.includes(product._id));
     const toggle = useWishlistStore((s) => s.toggle);
@@ -59,6 +59,7 @@ function ProductCard({ product }: { product: Product }) {
                             alt={product.name}
                             width={500}
                             height={667}
+                            priority={priority}
                             sizes="(min-width: 768px) 25vw, 50vw"
                             className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                         />}

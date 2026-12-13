@@ -1,37 +1,8 @@
-'use client';
+import CollectionBrowser from '@/components/shared/CollectionBrowser';
+import { firstPage } from '@/server/first-page';
 
-import { useCallback } from 'react';
-import { useParams } from 'next/navigation';
-import axiosInstance from '@/lib/axiosInstance';
-import { titleFromSlug } from '@/lib/format';
-import ProductBrowser, { FetchOpts } from '@/components/shared/ProductBrowser';
+export const dynamic = 'force-dynamic';
 
-
-function CategoryAndGenderProductsPage() {
-  const params = useParams();
-  const gender = Array.isArray(params.Gender) ? params.Gender[0] : params.Gender ?? '';
-  const category = Array.isArray(params.Category) ? params.Category[0] : params.Category ?? '';
-
-  const fetcher = useCallback(
-    async (opts: FetchOpts) => {
-      const res = await axiosInstance.get(`/products/${gender}/${category}`, { params: opts });
-      return { products: res.data.products ?? [], totalPages: res.data.totalPages ?? 1 };
-    },
-    [gender, category]
-  );
-
-  return (
-    <ProductBrowser
-      fetcher={fetcher}
-      title={titleFromSlug(category)}
-      breadcrumb={[
-        { label: 'Home', href: '/' },
-        { label: 'Shop', href: '/products' },
-        { label: titleFromSlug(gender), href: `/products/collections/${gender}` },
-        { label: titleFromSlug(category) },
-      ]}
-    />
-  );
+export default async function CategoryAndGenderProductsPage({ params }: { params: { Gender: string; Category: string } }) {
+    return <CollectionBrowser key={params.Gender + "/" + params.Category} gender={params.Gender} category={params.Category} initial={await firstPage(params.Gender, params.Category)} />;
 }
-
-export default CategoryAndGenderProductsPage;

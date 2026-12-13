@@ -66,6 +66,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://res.cloudinary.com" />
+      </head>
       <body
         className={`${archivo.variable} ${instrumentSerif.variable} ${geistSans.variable} ${plexMono.variable} flex min-h-screen flex-col bg-cream font-sans text-ink antialiased`}
       >

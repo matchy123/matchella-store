@@ -1,16 +1,9 @@
-'use client';
+import CollectionBrowser from '@/components/shared/CollectionBrowser';
+import { firstPage } from '@/server/first-page';
 
-import { useCallback } from 'react';
-import axiosInstance from '@/lib/axiosInstance';
-import ProductBrowser, { FetchOpts } from '@/components/shared/ProductBrowser';
+// rendered on each request so stock is current (and the build never needs the database)
+export const dynamic = 'force-dynamic';
 
-function ViewAllProductsPage() {
-  const fetcher = useCallback(async (opts: FetchOpts) => {
-    const res = await axiosInstance.get('/products', { params: opts });
-    return { products: res.data.products ?? [], totalPages: res.data.totalPages ?? 1 };
-  }, []);
-
-  return <ProductBrowser fetcher={fetcher} title="Shop all" />;
+export default async function ViewAllProductsPage() {
+    return <CollectionBrowser initial={await firstPage()} />;
 }
-
-export default ViewAllProductsPage;

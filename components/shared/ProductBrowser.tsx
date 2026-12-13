@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ProductCard from '@/components/ui/ProductCard';
 import Pagination from '@/components/ui/Pagination';
@@ -24,14 +24,18 @@ type ProductBrowserProps = {
   fetcher: (opts: FetchOpts) => Promise<{ products: Product[]; totalPages: number }>;
   title?: string;
   breadcrumb?: Crumb[];
+  /** the first page, loaded on the server so products and photos arrive with the page */
+  initial?: { products: Product[]; totalPages: number } | null;
 };
 
-export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBrowserProps) {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+export default function ProductBrowser({ fetcher, title, breadcrumb, initial }: ProductBrowserProps) {
+  const [products, setProducts] = useState<Product[]>(initial?.products ?? []);
+  const [loading, setLoading] = useState(!initial);
   const [error, setError] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [totalPages, setTotalPages] = useState(initial?.totalPages ?? 1);
+  // the server already sent page 1 without filters, so don't ask for it again
+  const skipFirstFetch = useRef(Boolean(initial));
 
   const [colors, setColors] = useState<string[]>([]);
   const [sizes, setSizes] = useState<string[]>([]);
@@ -71,6 +75,10 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
   }, [fetcher, currentPage, colors, sizes, sort]);
 
   useEffect(() => {
+    if (skipFirstFetch.current) {
+      skipFirstFetch.current = false;
+      return;
+    }
     fetchProducts();
   }, [fetchProducts]);
 
@@ -254,8 +262,8 @@ export default function ProductBrowser({ fetcher, title, breadcrumb }: ProductBr
             ) : (
               <>
                 <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-3 xl:grid-cols-4">
-                  {products.map((product) => (
-                    <ProductCard key={product._id} product={product} />
+                  {products.map((product, i) => (
+                    <ProductCard key={product._id} product={product} priority={i < 4} />
                   ))}
                 </ul>
                 <Pagination
