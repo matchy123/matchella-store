@@ -40,7 +40,7 @@ export function toProductDTO(p: ProductRecord): Product {
 }
 
 type Query = {
-    audience?: string; // "women" | "kids"
+    audience?: string; // "women" | "kids" | "accessories"
     category?: string; // category slug, or "all"
     search?: string;
     colors?: string | null; // comma separated
@@ -54,7 +54,7 @@ export async function queryProducts({ audience, category, search, colors, sizes,
     const and: Prisma.ProductWhereInput[] = [{ active: true }];
 
     const aud = audience?.toUpperCase();
-    if (aud === 'WOMEN' || aud === 'KIDS') and.push({ category: { audience: aud as Audience } });
+    if (aud === 'WOMEN' || aud === 'KIDS' || aud === 'ACCESSORIES') and.push({ category: { audience: aud as Audience } });
     if (category && category !== 'all') and.push({ category: { slug: category } });
 
     const term = search?.trim();
@@ -66,6 +66,9 @@ export async function queryProducts({ audience, category, search, colors, sizes,
         ];
         if (/kid|child/i.test(term)) or.push({ category: { audience: 'KIDS' } });
         if (/women|woman|ladies|mum/i.test(term)) or.push({ category: { audience: 'WOMEN' } });
+        if (/accessor|hair/i.test(term)) or.push({ category: { audience: 'ACCESSORIES' } });
+        if (/bonnet/i.test(term)) or.push({ category: { slug: 'bonnets' } });
+        if (/scrunch/i.test(term)) or.push({ category: { slug: 'scrunchies' } });
         and.push({ OR: or });
     }
 

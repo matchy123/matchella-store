@@ -1,5 +1,6 @@
 'use client';
 
+import { sizeLabel } from '@/lib/sizes';
 import { useState, useEffect } from "react";
 import Image from '@/components/ui/ProductImage';
 import Link from "next/link";
@@ -154,7 +155,7 @@ function CartPage() {
                               {item.product.name}
                             </Link>
                             <p className="mt-1 text-xs text-espresso-600">
-                              {item.color} · Size {item.size}
+                              {item.color} · {sizeLabel(item.size)}
                             </p>
                             {outOfStock && (
                               <span className="mt-2 inline-block rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-red-700">

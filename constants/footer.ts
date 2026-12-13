@@ -9,6 +9,7 @@ export const FooterSections: { title: string; links: FooterLink[] }[] = [
         links: [
             { href: '/products/collections/women', label: 'Women' },
             { href: '/products/collections/kids', label: 'Kids' },
+            { href: '/products/collections/accessories', label: 'Accessories' },
             { href: '/products', label: 'Shop All' },
         ],
     },

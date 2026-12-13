@@ -10,9 +10,10 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     const description = `${product.description} ${formatKES(product.price)}. Delivered across Kenya.`;
     // Share previews need a JPG/PNG photo; fall back to the brand image while products use SVG placeholders
     const photo = product.images.find((src) => !src.endsWith('.svg')) ?? '/opengraph-image.jpg';
-    const audience = product.gender?.gender === 'kids' ? 'Kids' : 'Women';
+    const gender = product.gender?.gender;
+    const kind = gender === 'accessories' ? 'Accessories' : `${gender === 'kids' ? 'Kids' : 'Women'}'s Cotton Pajamas`;
     return {
-        title: `${product.name} | ${audience}'s Cotton Pajamas Kenya`,
+        title: `${product.name} | ${kind} Kenya`,
         description,
         alternates: { canonical: `/products/${product.slug}` },
         openGraph: { title: `${product.name} | Matchella`, description, images: [photo] },

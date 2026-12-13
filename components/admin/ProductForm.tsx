@@ -9,7 +9,7 @@ import { adminFetch } from '@/lib/adminApi';
 import LoaderDark from '@/components/ui/loaders/LoaderDark';
 import Loader from '@/components/ui/loaders/Loader';
 
-type Category = { id: string; name: string; audience: 'WOMEN' | 'KIDS'; sizes: string[] };
+type Category = { id: string; name: string; audience: 'WOMEN' | 'KIDS' | 'ACCESSORIES'; sizes: string[] };
 type ColourForm = { key: string; id?: string; name: string; hex: string; images: string[]; stock: Record<string, string> };
 export type ProductFormValues = {
     id?: string;

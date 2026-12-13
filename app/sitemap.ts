@@ -7,7 +7,8 @@ export const dynamic = 'force-dynamic';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const base = siteConfig.url;
-    const pages = ['', '/products', '/products/collections/women', '/products/collections/kids', '/about', '/contact',
+    const pages = ['', '/products', '/products/collections/women', '/products/collections/kids', '/products/collections/accessories',
+        '/products/collections/accessories/bonnets', '/products/collections/accessories/scrunchies', '/about', '/contact',
         '/delivery', '/exchanges', '/size-guide', '/faq', '/terms', '/privacy'];
     const products = await listActiveProductSlugs();
     return [

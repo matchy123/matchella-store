@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from './db';
 import { StoreError } from './errors';
-import { SIZES } from '@/lib/sizes';
+import { sizesFor } from '@/lib/sizes';
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
@@ -73,7 +73,7 @@ function toAdminProduct(p: Prisma.ProductGetPayload<{ include: typeof adminInclu
 
 export async function listCategories() {
     const rows = await prisma.category.findMany({ orderBy: { position: 'asc' } });
-    return rows.map((c) => ({ id: c.id, name: c.name, audience: c.audience, sizes: SIZES[c.audience] }));
+    return rows.map((c) => ({ id: c.id, name: c.name, audience: c.audience, sizes: sizesFor(c.audience, c.slug) }));
 }
 
 export async function listAdminProducts() {
@@ -88,8 +88,7 @@ export async function getAdminProduct(id: string) {
 }
 
 // Saves the product and makes its colours, photos and size stock match the form exactly
-async function saveColours(tx: Prisma.TransactionClient, productId: string, slug: string, audience: 'WOMEN' | 'KIDS', input: ProductInput) {
-    const sizes = SIZES[audience];
+async function saveColours(tx: Prisma.TransactionClient, productId: string, slug: string, sizes: string[], input: ProductInput) {
     const existing = await tx.productColour.findMany({ where: { productId }, select: { id: true } });
     const keepIds = new Set(input.colours.map((c) => c.id).filter(Boolean));
     const removed = existing.filter((c) => !keepIds.has(c.id)).map((c) => c.id);
@@ -113,7 +112,7 @@ async function saveColours(tx: Prisma.TransactionClient, productId: string, slug
         await tx.productVariant.deleteMany({ where: { colourId: colour.id, size: { notIn: sizes } } });
         for (const size of sizes) {
             const stock = Math.max(0, Math.floor(c.stock[size] ?? 0));
-            const sku = `${slug}-${slugify(c.name)}-${size}`.toUpperCase();
+            const sku = `${slug}-${slugify(c.name)}-${slugify(size)}`.toUpperCase();
             await tx.productVariant.upsert({
                 where: { colourId_size: { colourId: colour.id, size } },
                 update: { stock, sku },
@@ -131,7 +130,7 @@ export async function createProduct(input: ProductInput) {
         const product = await tx.product.create({
             data: { name: input.name, slug, description: input.description, price: input.price, categoryId: category.id, active: input.active },
         });
-        await saveColours(tx, product.id, slug, category.audience, input);
+        await saveColours(tx, product.id, slug, sizesFor(category.audience, category.slug), input);
         return product.id;
     });
     return getAdminProduct(id);
@@ -147,7 +146,7 @@ export async function updateProduct(id: string, input: ProductInput) {
             where: { id },
             data: { name: input.name, slug, description: input.description, price: input.price, categoryId: category.id, active: input.active },
         });
-        await saveColours(tx, id, slug, category.audience, input);
+        await saveColours(tx, id, slug, sizesFor(category.audience, category.slug), input);
     });
     return getAdminProduct(id);
 }

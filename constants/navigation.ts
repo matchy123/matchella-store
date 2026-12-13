@@ -28,6 +28,21 @@ export const navigation = {
         },
       ],
     },
+    {
+      id: 'accessories',
+      name: 'Accessories',
+      sections: [
+        {
+          id: 'accessories',
+          name: 'Accessories',
+          items: [
+            { name: 'Bonnets', href: '/products/collections/accessories/bonnets' },
+            { name: 'Scrunchies', href: '/products/collections/accessories/scrunchies' },
+            { name: 'All Accessories', href: '/products/collections/accessories' },
+          ],
+        },
+      ],
+    },
   ],
   pages: [
     { name: 'Shop All', href: '/products' },

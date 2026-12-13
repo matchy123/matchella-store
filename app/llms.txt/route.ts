@@ -13,10 +13,10 @@ export async function GET() {
         select: { name: true, slug: true, price: true, description: true, category: { select: { audience: true } } },
     });
     const line = (p: (typeof products)[number]) => `- [${p.name}](${url}/products/${p.slug}): ${formatKES(p.price)}. ${p.description.replace(/\s+/g, ' ').trim()}`;
-    const group = (audience: string) => products.filter((p) => p.category.audience === audience).map(line).join('\n') || '- New sets coming soon';
+    const group = (audience: string) => products.filter((p) => p.category.audience === audience).map(line).join('\n') || '- Coming soon';
     const body = `# Matchella
 
-> Matchella is a Kenyan online shop for soft, high-quality cotton pajamas for women and kids. Breathable pajama sets, delivered in Nairobi and across Kenya, paid with M-Pesa.
+> Matchella is a Kenyan online shop for soft, high-quality cotton pajamas for women and kids, plus bonnets and scrunchies. Breathable pajama sets, delivered in Nairobi and across Kenya, paid with M-Pesa.
 
 - Website: ${url}
 - Based in: Nairobi, Kenya. Delivers countrywide.
@@ -32,6 +32,9 @@ ${group('WOMEN')}
 
 ## Kids' pajamas
 ${group('KIDS')}
+
+## Accessories (bonnets and scrunchies)
+${group('ACCESSORIES')}
 
 ## Help
 - [Shop all pajamas](${url}/products)

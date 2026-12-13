@@ -1,5 +1,6 @@
 'use client';
 
+import { sizeLabel } from '@/lib/sizes';
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
@@ -53,7 +54,7 @@ function CheckoutPage() {
                         <ul className="space-y-2 text-sm text-espresso-800">
                             {cart.items.map((item, i) => (
                                 <li key={i} className="flex justify-between gap-4">
-                                    <span>{item.quantity} × {item.product.name} <span className="text-espresso-600">({item.color}, size {item.size})</span></span>
+                                    <span>{item.quantity} × {item.product.name} <span className="text-espresso-600">({item.color}, {sizeLabel(item.size).toLowerCase()})</span></span>
                                     <span className="shrink-0 text-espresso-900">{formatKES(item.subtotal)}</span>
                                 </li>
                             ))}

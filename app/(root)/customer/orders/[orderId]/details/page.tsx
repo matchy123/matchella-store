@@ -1,5 +1,6 @@
 'use client';
 
+import { sizeLabel } from '@/lib/sizes';
 import { useEffect, useState } from 'react';
 import Image from '@/components/ui/ProductImage';
 import Link from 'next/link';
@@ -94,7 +95,7 @@ export default function OrderDetailsPage({ params: { orderId } }: { params: { or
                 <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:justify-between sm:gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold leading-snug text-espresso-900">{item.product?.name}</p>
-                    <p className="mt-0.5 text-xs text-espresso-600">{item.color} · Size {item.size} · Qty {item.quantity}</p>
+                    <p className="mt-0.5 text-xs text-espresso-600">{item.color} · {sizeLabel(item.size)} · Qty {item.quantity}</p>
                   </div>
                   <p className="shrink-0 text-sm font-bold text-espresso-900 sm:font-normal">{formatKES(item.subtotal)}</p>
                 </div>

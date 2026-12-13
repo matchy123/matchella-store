@@ -128,7 +128,7 @@ export default function SearchPage() {
                 onFocus={() => term.trim() && setShowSuggestions(true)}
                 onKeyDown={(e) => e.key === 'Escape' && setShowSuggestions(false)}
                 type="text"
-                placeholder="Search pajamas, e.g. satin or kids"
+                placeholder="Search, e.g. kids or bonnet"
                 className="w-full bg-transparent px-3 py-3.5 text-base text-ink-900 placeholder:text-ink-400 focus:outline-none"
               />
               {term && (

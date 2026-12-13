@@ -14,6 +14,7 @@ datasource db {
 enum Audience {
   WOMEN
   KIDS
+  ACCESSORIES // bonnets, scrunchies
 }
 
 enum OrderStatus {
@@ -43,7 +44,7 @@ enum Role {
 
 // ─────────────────────────────── Catalogue ───────────────────────────────
 
-/// e.g. Women's pajama sets, Kids' pajama sets (short sets can be added later)
+/// e.g. Women's pajama sets, Kids' pajama sets, Bonnets, Scrunchies (short sets can be added later)
 model Category {
   id       String    @id @default(cuid())
   audience Audience
@@ -108,7 +109,7 @@ model ProductVariant {
   product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
   colourId   String
   colour     ProductColour @relation(fields: [colourId], references: [id], onDelete: Cascade)
-  size       String // women: M, L, XL, XXL · kids: 10, 12, 14, 16
+  size       String // women: M, L, XL, XXL · kids: 10, 12, 14, 16 · bonnets: Medium, Large · scrunchies: One Size
   stock      Int           @default(0)
   sku        String?       @unique
   cartItems  CartItem[]

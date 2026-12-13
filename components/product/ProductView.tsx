@@ -18,10 +18,13 @@ import SlugPageSkelenton from "@/components/ui/skelentons/SlugPageSkelenton";
 import { formatKES, titleFromSlug } from "@/lib/format";
 import { colorHex } from "@/lib/colors";
 import { siteConfig } from "@/lib/site";
+import { ONE_SIZE } from "@/lib/sizes";
 
 const CATEGORY_LABEL: Record<string, string> = {
     "pajama-sets": "Pajama set",
     "shorts-sets": "Short pajama set", // for when short sets are added
+    bonnets: "Bonnet",
+    scrunchies: "Scrunchie",
 };
 
 function Accordion({ title, children, defaultOpen = false }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
@@ -88,14 +91,15 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
     }, []);
 
     const handleAddToCart = async () => {
-        const validationErrors = validateCartInputs(selectedColor, selectedSize, selectedQuantity);
+        const size = product?.sizes.length === 1 && product.sizes[0] === ONE_SIZE ? ONE_SIZE : selectedSize;
+        const validationErrors = validateCartInputs(selectedColor, size, selectedQuantity);
         if (validationErrors) {
             toast.error(validationErrors);
             return;
         }
         try {
             setLoading(true);
-            const res = await addToCart(product!._id, selectedQuantity, selectedSize, selectedColor);
+            const res = await addToCart(product!._id, selectedQuantity, size, selectedColor);
             setGlobalCart(res.cart);
             toast.success(res.message);
         } catch (err: any) {
@@ -130,20 +134,24 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
     }
 
     const gender = product.gender?.gender ?? "";
+    const isAccessory = gender === "accessories";
     const outOfStock = product.quantity === 0;
+    // one-size items (scrunchies) need no size picker: the size is chosen for the customer
+    const oneSize = product.sizes.length === 1 && product.sizes[0] === ONE_SIZE;
+    const size = oneSize ? ONE_SIZE : selectedSize;
 
     // Photos and stock for the chosen colour
     const gallery = (selectedColor && product.colorImages?.[selectedColor]?.length ? product.colorImages[selectedColor] : product.images) ?? [];
     const stockFor = (size: string) =>
         product.variants ? product.variants.find((v) => v.color === selectedColor && v.size === size)?.stock ?? 0 : product.quantity;
-    const selectedStock = selectedSize ? stockFor(selectedSize) : null;
+    const selectedStock = size ? stockFor(size) : null;
     const colourStock = product.variants
         ? product.variants.filter((v) => v.color === selectedColor).reduce((sum, v) => sum + v.stock, 0)
         : product.quantity;
     const shownStock = selectedStock ?? colourStock;
     const stock =
         outOfStock || shownStock === 0
-            ? { label: selectedSize ? `Size ${selectedSize} sold out` : "Sold out", cls: "bg-red-50 text-red-700" }
+            ? { label: size && !oneSize ? `Size ${size} sold out` : "Sold out", cls: "bg-red-50 text-red-700" }
             : selectedStock !== null && selectedStock <= 3
             ? { label: `Only ${selectedStock} left`, cls: "bg-butter-200 text-espresso-900" }
             : { label: "In stock", cls: "bg-[#E6EFDD] text-[#3F6630]" };
@@ -242,12 +250,14 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
                         </div>
 
                         {/* Size */}
-                        <div className="mt-7">
+                        {!oneSize && <div className="mt-7">
                             <div className="flex items-center justify-between">
                                 <p className="text-xs font-bold uppercase tracking-[0.12em] text-espresso-900">Size</p>
-                                <Link href="/size-guide" className="inline-flex items-center gap-1.5 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">
-                                    <Ruler className="h-3.5 w-3.5" /> Size guide
-                                </Link>
+                                {!isAccessory && (
+                                    <Link href="/size-guide" className="inline-flex items-center gap-1.5 text-xs text-espresso-600 underline underline-offset-4 hover:text-espresso-900">
+                                        <Ruler className="h-3.5 w-3.5" /> Size guide
+                                    </Link>
+                                )}
                             </div>
                             <div className="mt-3 flex flex-wrap gap-2">
                                 {product.sizes.map((size) => {
@@ -275,7 +285,7 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
                                     );
                                 })}
                             </div>
-                        </div>
+                        </div>}
 
                         {/* Quantity + add */}
                         <div className="mt-8 flex gap-3">
@@ -339,13 +349,15 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
                             <Accordion title="Description" defaultOpen>
                                 <p>{product.description}</p>
                             </Accordion>
-                            <Accordion title="Fabric & care">
-                                <ul className="space-y-1.5 [&_li]:ml-5 [&_li]:list-disc">
-                                    <li>High-quality, breathable cotton.</li>
-                                    <li>Machine wash cold on a gentle cycle, with similar colours.</li>
-                                    <li>Line dry in the shade and iron on low if needed.</li>
-                                </ul>
-                            </Accordion>
+                            {!isAccessory && (
+                                <Accordion title="Fabric & care">
+                                    <ul className="space-y-1.5 [&_li]:ml-5 [&_li]:list-disc">
+                                        <li>High-quality, breathable cotton.</li>
+                                        <li>Machine wash cold on a gentle cycle, with similar colours.</li>
+                                        <li>Line dry in the shade and iron on low if needed.</li>
+                                    </ul>
+                                </Accordion>
+                            )}
                             <Accordion title="Delivery & exchanges">
                                 <p>
                                     Nairobi: {siteConfig.delivery.nairobiDays}. Rest of Kenya: {siteConfig.delivery.countrywideDays}. See{" "}

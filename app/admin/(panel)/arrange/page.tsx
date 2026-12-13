@@ -8,7 +8,7 @@ import PhotoGrid, { type GridItem } from '@/components/admin/PhotoGrid';
 import Image from '@/components/ui/ProductImage';
 import LoaderDark from '@/components/ui/loaders/LoaderDark';
 
-type Audience = 'WOMEN' | 'KIDS';
+type Audience = 'WOMEN' | 'KIDS' | 'ACCESSORIES';
 type Item = { id: string; name: string; price: number; active: boolean; createdAt: string; audience: Audience; images: string[]; soldOut: boolean };
 type CardKey = 'women' | 'kids' | 'all';
 type Picks = { newIn: string[]; bestSellers: string[]; cards: Record<CardKey, string | null> };
@@ -116,7 +116,7 @@ export default function ArrangePage() {
                     <>
                         <div className="mb-5 flex flex-wrap items-center gap-4 text-xs text-espresso-700">
                             <span>Arrange</span>
-                            {([['ALL', 'All products'], ['WOMEN', 'Women'], ['KIDS', 'Kids']] as const).map(([key, text]) => (
+                            {([['ALL', 'All products'], ['WOMEN', 'Women'], ['KIDS', 'Kids'], ['ACCESSORIES', 'Accessories']] as const).map(([key, text]) => (
                                 <button
                                     key={key}
                                     onClick={() => setView(key)}

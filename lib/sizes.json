@@ -1,4 +1,8 @@
 {
   "WOMEN": ["M", "L", "XL", "XXL"],
-  "KIDS": ["10", "12", "14", "16"]
+  "KIDS": ["10", "12", "14", "16"],
+  "ACCESSORIES": {
+    "bonnets": ["Medium", "Large"],
+    "scrunchies": ["One Size"]
+  }
 }
