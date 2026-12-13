@@ -1,15 +1,16 @@
 'use client';
 
+import { priceLabel } from '@/lib/price';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { adminFetch } from '@/lib/adminApi';
-import { formatKES } from '@/lib/format';
 
 type AdminProduct = {
     id: string;
     name: string;
     price: number;
+    sizePrices?: Record<string, number> | null;
     active: boolean;
     category: { name: string };
     colours: { name: string; hex: string; images: string[]; stock: Record<string, number> }[];
@@ -66,7 +67,7 @@ export default function AdminProductsPage() {
                                             </Link>
                                         </td>
                                         <td className="px-5 py-3 text-espresso-700">{p.category.name}</td>
-                                        <td className="px-5 py-3 text-espresso-900">{formatKES(p.price)}</td>
+                                        <td className="px-5 py-3 text-espresso-900">{priceLabel(p)}</td>
                                         <td className="px-5 py-3">
                                             <div className="flex gap-1">
                                                 {p.colours.map((c) => (

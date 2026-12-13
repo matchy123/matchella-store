@@ -1,6 +1,7 @@
 import 'server-only';
 // The shopping bag, stored per browser ("owner key" cookie).
 import type { Prisma } from '@prisma/client';
+import { priceFor } from '@/lib/price';
 import { prisma } from '@/server/db';
 import { productInclude, toProductDTO } from './catalog';
 import { StoreError } from './errors';
@@ -27,7 +28,7 @@ function toCartDTO(cart: CartRecord | null) {
             size: i.variant.size,
             color: i.variant.colour.name,
             stock: i.variant.stock,
-            subtotal: product.price * i.quantity,
+            subtotal: priceFor(product, i.variant.size) * i.quantity,
         };
     });
     const subtotal = items.reduce((sum, i) => sum + i.subtotal, 0);

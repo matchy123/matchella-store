@@ -26,6 +26,7 @@ export function toProductDTO(p: ProductRecord): Product {
         name: p.name,
         slug: p.slug,
         price: p.price,
+        ...(p.sizePrices ? { sizePrices: p.sizePrices as Record<string, number> } : {}),
         description: p.description,
         quantity: variants.reduce((sum, v) => sum + v.stock, 0),
         colors: p.colours.map((c) => c.name),

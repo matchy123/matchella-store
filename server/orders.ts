@@ -1,5 +1,6 @@
 import 'server-only';
 // Orders: created from the bag at checkout (items held while the customer pays), read on the account pages.
+import { priceFor } from '@/lib/price';
 import { Prisma } from '@prisma/client';
 import type { Order as OrderRow, OrderItem, OrderStatus, Payment, PaymentStatus } from '@prisma/client';
 import { prisma } from '@/server/db';
@@ -147,7 +148,7 @@ export async function createHeldOrder(ownerKey: string, shippingInput: Partial<S
                     }
                 }
 
-                const subtotal = cart.items.reduce((sum, i) => sum + i.variant.product.price * i.quantity, 0);
+                const subtotal = cart.items.reduce((sum, i) => sum + priceFor(i.variant.product, i.variant.size) * i.quantity, 0);
                 return tx.order.create({
                     data: {
                         reference: newReference(),
@@ -173,7 +174,7 @@ export async function createHeldOrder(ownerKey: string, shippingInput: Partial<S
                                 productSlug: i.variant.product.slug,
                                 colour: i.variant.colour.name,
                                 size: i.variant.size,
-                                unitPrice: i.variant.product.price,
+                                unitPrice: priceFor(i.variant.product, i.variant.size),
                                 quantity: i.quantity,
                                 imageUrl: i.variant.colour.images[0]?.url,
                             })),

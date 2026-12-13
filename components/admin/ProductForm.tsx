@@ -9,7 +9,7 @@ import { adminFetch } from '@/lib/adminApi';
 import LoaderDark from '@/components/ui/loaders/LoaderDark';
 import Loader from '@/components/ui/loaders/Loader';
 
-type Category = { id: string; name: string; audience: 'WOMEN' | 'KIDS' | 'ACCESSORIES'; sizes: string[] };
+type Category = { id: string; name: string; audience: 'WOMEN' | 'KIDS' | 'ACCESSORIES'; sizes: string[]; pricedBySize?: boolean };
 type ColourForm = { key: string; id?: string; name: string; hex: string; images: string[]; stock: Record<string, string> };
 export type ProductFormValues = {
     id?: string;
@@ -17,6 +17,7 @@ export type ProductFormValues = {
     slug: string;
     description: string;
     price: number;
+    sizePrices?: Record<string, number> | null;
     categoryId: string;
     active: boolean;
     colours: { id?: string; name: string; hex: string; images: string[]; stock: Record<string, number> }[];
@@ -57,6 +58,9 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
     const [name, setName] = useState(initial?.name ?? '');
     const [description, setDescription] = useState(initial?.description ?? '');
     const [price, setPrice] = useState(initial ? String(initial.price) : '');
+    const [sizePrices, setSizePrices] = useState<Record<string, string>>(
+        Object.fromEntries(Object.entries(initial?.sizePrices ?? {}).map(([s, n]) => [s, String(n)]))
+    );
     const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '');
     const [active, setActive] = useState(initial?.active ?? true);
     const [colours, setColours] = useState<ColourForm[]>(
@@ -83,7 +87,9 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
             .catch((e) => toast.error(e.message));
     }, [initial]);
 
-    const sizes = categories.find((c) => c.id === categoryId)?.sizes ?? [];
+    const category = categories.find((c) => c.id === categoryId);
+    const sizes = category?.sizes ?? [];
+    const bySize = Boolean(category?.pricedBySize);
     const update = (key: string, patch: Partial<ColourForm>) => setColours((cs) => cs.map((c) => (c.key === key ? { ...c, ...patch } : c)));
 
     async function addPhotos(colour: ColourForm, files: FileList | null) {
@@ -117,7 +123,9 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
             name,
             slug: initial?.slug,
             description,
-            price: Number(price),
+            // bonnets: one price per size; the lowest is also sent as the main price
+            price: bySize ? Math.min(...sizes.map((s) => Number(sizePrices[s] || 0) || Infinity)) : Number(price),
+            ...(bySize ? { sizePrices: Object.fromEntries(sizes.map((s) => [s, Number(sizePrices[s] || 0)])) } : {}),
             categoryId,
             active,
             colours: colours.map((c) => ({
@@ -176,10 +184,31 @@ export default function ProductForm({ initial }: { initial?: ProductFormValues }
                     <input id="p-name" className={input} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Classic Button-Up Set" />
                 </div>
                 <div className="grid gap-5 sm:grid-cols-2">
-                    <div>
-                        <label className={label} htmlFor="p-price">Price (KES, same for every size)</label>
-                        <input id="p-price" className={input} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} placeholder="3800" />
-                    </div>
+                    {bySize ? (
+                        <div>
+                            <p className={label}>Price per size (KES)</p>
+                            <div className="grid grid-cols-2 gap-3">
+                                {sizes.map((size) => (
+                                    <label key={size} className="flex items-center gap-2 rounded-xl border border-espresso-900/15 bg-white px-3">
+                                        <span className="text-sm font-bold text-espresso-900">{size}</span>
+                                        <input
+                                            inputMode="numeric"
+                                            aria-label={`Price for size ${size}`}
+                                            value={sizePrices[size] ?? ''}
+                                            onChange={(e) => setSizePrices((p) => ({ ...p, [size]: e.target.value.replace(/[^0-9]/g, '') }))}
+                                            placeholder="0"
+                                            className="h-11 w-full min-w-0 bg-transparent text-sm text-espresso-900 focus:outline-none"
+                                        />
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <label className={label} htmlFor="p-price">Price (KES, same for every size)</label>
+                            <input id="p-price" className={input} inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9]/g, ''))} placeholder="3800" />
+                        </div>
+                    )}
                     <div>
                         <label className={label} htmlFor="p-category">Category</label>
                         <select id="p-category" className={input} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>

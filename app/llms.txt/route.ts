@@ -1,4 +1,5 @@
 import { prisma } from '@/server/db';
+import { priceLabel } from '@/lib/price';
 import { siteConfig } from '@/lib/site';
 import { formatKES } from '@/lib/format';
 
@@ -10,9 +11,9 @@ export async function GET() {
     const products = await prisma.product.findMany({
         where: { active: true },
         orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
-        select: { name: true, slug: true, price: true, description: true, category: { select: { audience: true } } },
+        select: { name: true, slug: true, price: true, sizePrices: true, description: true, category: { select: { audience: true } } },
     });
-    const line = (p: (typeof products)[number]) => `- [${p.name}](${url}/products/${p.slug}): ${formatKES(p.price)}. ${p.description.replace(/\s+/g, ' ').trim()}`;
+    const line = (p: (typeof products)[number]) => `- [${p.name}](${url}/products/${p.slug}): ${priceLabel(p)}. ${p.description.replace(/\s+/g, ' ').trim()}`;
     const group = (audience: string) => products.filter((p) => p.category.audience === audience).map(line).join('\n') || '- Coming soon';
     const body = `# Matchella
 

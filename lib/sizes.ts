@@ -21,3 +21,8 @@ export function sortSizes(list: string[]): string[] {
 export function sizeLabel(size: string): string {
     return size === ONE_SIZE ? 'One size' : `Size ${size}`;
 }
+
+/** Categories where each size has its own price (bonnets: Medium and Large cost differently). */
+export function pricedBySize(audience: string, categorySlug: string): boolean {
+    return audience === 'ACCESSORIES' && categorySlug === 'bonnets';
+}

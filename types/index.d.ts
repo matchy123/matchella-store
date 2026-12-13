@@ -1,7 +1,10 @@
 interface Product {
     _id: string;
     name: string;
+    /** the price, or the lowest price when sizes cost differently */
     price: number;
+    /** only for products priced by size (bonnets), e.g. { Medium: 800, Large: 1000 } */
+    sizePrices?: Record<string, number>;
     quantity: number;
     colors: string[];
     sizes: string[];

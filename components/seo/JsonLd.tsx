@@ -1,4 +1,5 @@
 import { siteConfig } from '@/lib/site';
+import { priceRange } from '@/lib/price';
 import { isRealLink } from '@/lib/features';
 
 // Structured data (schema.org) that search engines and AI assistants read to understand the shop
@@ -50,6 +51,7 @@ export function storeJsonLd() {
 export function productJsonLd(p: Product) {
     const url = `${siteConfig.url}/products/${p.slug}`;
     const images = p.images.filter((src) => !src.endsWith('.svg')).map(absoluteUrl);
+    const range = priceRange(p);
     return {
         '@context': 'https://schema.org',
         '@type': 'Product',
@@ -64,9 +66,9 @@ export function productJsonLd(p: Product) {
         size: p.sizes.join(', '),
         ...(images.length ? { image: images } : {}),
         offers: {
-            '@type': 'Offer',
+            // sizes that cost differently (bonnets) are shown as a price range
+            ...(range.min === range.max ? { '@type': 'Offer', price: p.price } : { '@type': 'AggregateOffer', lowPrice: range.min, highPrice: range.max, offerCount: p.sizes.length }),
             url,
-            price: p.price,
             priceCurrency: siteConfig.currency,
             availability: p.quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
             itemCondition: 'https://schema.org/NewCondition',

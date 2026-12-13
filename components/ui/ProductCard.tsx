@@ -1,11 +1,11 @@
 'use client';
 
+import { priceLabel } from '@/lib/price';
 import { useState } from "react";
 import Link from "next/link";
 import Image from '@/components/ui/ProductImage';
 import { FaRegHeart, FaHeart } from "react-icons/fa";
 import toast from "react-hot-toast";
-import { formatKES } from "@/lib/format";
 import { colorHex } from "@/lib/colors";
 import useWishlistStore from "@/store/favoriteProductStore";
 
@@ -72,7 +72,7 @@ function ProductCard({ product }: { product: Product }) {
                 </h3>
             </Link>
             <p className="mt-1 text-sm text-espresso-700">
-                {formatKES(product.price)}
+                {priceLabel(product)}
             </p>
 
             {product.colors?.length > 0 && (

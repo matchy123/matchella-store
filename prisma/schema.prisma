@@ -62,7 +62,8 @@ model Product {
   slug        String   @unique
   name        String
   description String
-  price       Int // in KES, the same for every size
+  price       Int // in KES, the same for every size (for products priced by size: the lowest of them)
+  sizePrices  Json? // only for products priced by size (bonnets), e.g. { "Medium": 800, "Large": 1000 }
   categoryId  String
   category    Category @relation(fields: [categoryId], references: [id])
   active      Boolean  @default(true) // false = hidden from the shop

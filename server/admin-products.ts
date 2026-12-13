@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from './db';
 import { StoreError } from './errors';
-import { sizesFor } from '@/lib/sizes';
+import { sizesFor, pricedBySize } from '@/lib/sizes';
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
@@ -22,6 +22,8 @@ export const productSchema = z.object({
     description: z.string().trim().min(10, 'Add a short description').max(4000),
     price: z.number().int('Price must be a whole number').positive('Price must be above 0').max(1_000_000),
     categoryId: z.string().min(1, 'Choose a category'),
+    // only for categories priced by size (bonnets): { Medium: 800, Large: 1000 }
+    sizePrices: z.record(z.string(), z.number().int('Prices must be whole numbers').positive('Each size needs a price above 0').max(1_000_000)).optional(),
     active: z.boolean(),
     colours: z.array(colourSchema).min(1, 'Add at least one colour').max(20),
 });
@@ -58,6 +60,7 @@ function toAdminProduct(p: Prisma.ProductGetPayload<{ include: typeof adminInclu
         description: p.description,
         price: p.price,
         categoryId: p.categoryId,
+        sizePrices: (p.sizePrices ?? null) as Record<string, number> | null,
         category: { name: p.category.name, audience: p.category.audience },
         active: p.active,
         updatedAt: p.updatedAt.toISOString(),
@@ -73,7 +76,7 @@ function toAdminProduct(p: Prisma.ProductGetPayload<{ include: typeof adminInclu
 
 export async function listCategories() {
     const rows = await prisma.category.findMany({ orderBy: { position: 'asc' } });
-    return rows.map((c) => ({ id: c.id, name: c.name, audience: c.audience, sizes: sizesFor(c.audience, c.slug) }));
+    return rows.map((c) => ({ id: c.id, name: c.name, audience: c.audience, sizes: sizesFor(c.audience, c.slug), pricedBySize: pricedBySize(c.audience, c.slug) }));
 }
 
 export async function listAdminProducts() {
@@ -122,13 +125,27 @@ async function saveColours(tx: Prisma.TransactionClient, productId: string, slug
     }
 }
 
+// Bonnets: a price for every size, and the product's price is the lowest (used for "From" and sorting).
+// Everything else: one price and no size prices.
+function pricing(category: { audience: string; slug: string }, input: ProductInput) {
+    if (!pricedBySize(category.audience, category.slug)) return { price: input.price, sizePrices: Prisma.DbNull };
+    const sizes = sizesFor(category.audience, category.slug);
+    const map: Record<string, number> = {};
+    for (const size of sizes) {
+        const value = input.sizePrices?.[size];
+        if (!value) throw new StoreError(`Add a price for size ${size}`);
+        map[size] = value;
+    }
+    return { price: Math.min(...Object.values(map)), sizePrices: map };
+}
+
 export async function createProduct(input: ProductInput) {
     const category = await prisma.category.findUnique({ where: { id: input.categoryId } });
     if (!category) throw new StoreError('Choose a category');
     const slug = await uniqueSlug(input.slug || input.name);
     const id = await prisma.$transaction(async (tx) => {
         const product = await tx.product.create({
-            data: { name: input.name, slug, description: input.description, price: input.price, categoryId: category.id, active: input.active },
+            data: { name: input.name, slug, description: input.description, ...pricing(category, input), categoryId: category.id, active: input.active },
         });
         await saveColours(tx, product.id, slug, sizesFor(category.audience, category.slug), input);
         return product.id;
@@ -144,7 +161,7 @@ export async function updateProduct(id: string, input: ProductInput) {
     await prisma.$transaction(async (tx) => {
         await tx.product.update({
             where: { id },
-            data: { name: input.name, slug, description: input.description, price: input.price, categoryId: category.id, active: input.active },
+            data: { name: input.name, slug, description: input.description, ...pricing(category, input), categoryId: category.id, active: input.active },
         });
         await saveColours(tx, id, slug, sizesFor(category.audience, category.slug), input);
     });

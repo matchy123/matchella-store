@@ -1,5 +1,6 @@
 'use client';
 
+import { priceFor, priceLabel } from "@/lib/price";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from '@/components/ui/ProductImage';
@@ -139,6 +140,8 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
     // one-size items (scrunchies) need no size picker: the size is chosen for the customer
     const oneSize = product.sizes.length === 1 && product.sizes[0] === ONE_SIZE;
     const size = oneSize ? ONE_SIZE : selectedSize;
+    // bonnets cost differently per size; before a size is picked the lowest price is used
+    const unitPrice = size ? priceFor(product, size) : product.price;
 
     // Photos and stock for the chosen colour
     const gallery = (selectedColor && product.colorImages?.[selectedColor]?.length ? product.colorImages[selectedColor] : product.images) ?? [];
@@ -223,7 +226,7 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
                         <p className="eyebrow">{titleFromSlug(gender)} · {CATEGORY_LABEL[product.category] ?? titleFromSlug(product.category)}</p>
                         <h1 className="mt-3 font-display text-4xl leading-[1.05] text-espresso-900 sm:text-5xl">{product.name}</h1>
                         <div className="mt-4 flex items-center gap-3">
-                            <p className="text-xl font-bold text-espresso-900">{formatKES(product.price)}</p>
+                            <p className="text-xl font-bold text-espresso-900">{size ? formatKES(unitPrice) : priceLabel(product)}</p>
                             <span className={`rounded-full px-3 py-1 text-[11px] font-bold ${stock.cls}`}>{stock.label}</span>
                         </div>
 
@@ -314,7 +317,7 @@ function ProductView({ slug, initialProduct }: { slug: string; initialProduct: P
                                 ) : cannotAdd ? (
                                     "Sold out"
                                 ) : (
-                                    <>Add to bag<span className="hidden sm:inline">&nbsp;· {formatKES(product.price * selectedQuantity)}</span></>
+                                    <>Add to bag<span className="hidden sm:inline">&nbsp;· {formatKES(unitPrice * selectedQuantity)}</span></>
                                 )}
                             </button>
                             <button

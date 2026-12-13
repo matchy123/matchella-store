@@ -1,5 +1,6 @@
 'use client';
 
+import { priceLabel } from '@/lib/price';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from '@/components/ui/ProductImage';
@@ -9,7 +10,6 @@ import ProductCard from '@/components/ui/ProductCard';
 import ProductGridSkeleton from '@/components/ui/skelentons/ProductGridSkeleton';
 import { Search as SearchIcon, X } from 'lucide-react';
 import debounce from 'lodash.debounce';
-import { formatKES } from "@/lib/format";
 
 const POPULAR = ['Button-Up', 'Sateen', 'Gingham', 'Stripe', 'Kids'];
 
@@ -173,7 +173,7 @@ export default function SearchPage() {
                             {s.name}
                           </span>
                           <span className="mt-0.5 block text-xs text-ink-500">
-                            {formatKES(s.price)}
+                            {priceLabel(s)}
                           </span>
                         </span>
                       </button>
